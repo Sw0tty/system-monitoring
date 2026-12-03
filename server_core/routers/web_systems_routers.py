@@ -3,7 +3,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from dependencies import get_config_manager, get_scenario_worker
-from server_core.managers.configs.config_manager import ConfigManager
+from managers.configs.config_manager import ConfigManager
 from managers.workers.scenario_worker_manager import ScenarioWorkerManager
 from models.system_models import SystemModel
 from models.scenario_models import ScenarioModel

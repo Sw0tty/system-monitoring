@@ -1,6 +1,7 @@
 **/__pycache__/
 .idea/
 venv/
+systems_configs/
 debug/
 .env
 telebot/main.py

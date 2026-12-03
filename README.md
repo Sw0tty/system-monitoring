@@ -23,6 +23,7 @@
    python.exe -m venv venv
    ./venv/Scripts/activate
    pip install -r .\requirements.txt
+   playwright install
    ```
 4. Build frontend
    ```sh
@@ -47,7 +48,7 @@ During setup, it is in the background and waits for a command from the server to
 
 
 
-[Python-url]: https://img.shields.io/badge/Python-3.15.3-555555?style=for-the-badge&logo=python&logoColor=F1BE26&labelColor=4486BC
+[Python-url]: https://img.shields.io/badge/Python-3.15.2-555555?style=for-the-badge&logo=python&logoColor=F1BE26&labelColor=4486BC
 [Angular.io]: https://img.shields.io/badge/Angular-DD0031?style=for-the-badge&logo=angular&logoColor=white
 [Angular-url]: https://angular.io/
 [Vite-url]: https://img.shields.io/badge/Vite-8678FD?style=for-the-badge&logo=vite&logoColor=FFCE26

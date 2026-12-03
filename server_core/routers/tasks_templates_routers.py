@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from models.task_models import TaskModel
 from commands.web_commands import WebCommands
 from dependencies import get_config_manager, get_web_commands
-from server_core.managers.configs.config_manager import ConfigManager
+from managers.configs.config_manager import ConfigManager
 
 
 
