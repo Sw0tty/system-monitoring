@@ -1,0 +1,23 @@
+<div>
+  <nz-form-item>
+    <nz-form-label nzRequired>Наименовние</nz-form-label>
+    <nz-form-control nzErrorTip="Обязательное поле">
+      <input nz-input formControlName="name" />
+    </nz-form-control>
+  </nz-form-item>
+
+  <nz-form-item>
+    <nz-form-label>Функция задачи</nz-form-label>
+    <nz-form-control>
+      <nz-select nzInputAddonBefore formControlName="action_code" [nzOptions]="getTasksFunctions()"></nz-select>
+    </nz-form-control>
+  </nz-form-item>
+  
+
+  <nz-form-item>
+    <nz-form-label>Описание</nz-form-label>
+    <nz-form-control>
+      <textarea nz-input cdkTextareaAutosize cdkAutosizeMinRows="4" cdkAutosizeMaxRows="4" formControlName="description"></textarea>
+    </nz-form-control>
+  </nz-form-item>
+</div>

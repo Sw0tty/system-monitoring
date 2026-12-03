@@ -1,0 +1,67 @@
+import asyncio
+from pathlib import Path
+from playwright.async_api import Page, BrowserContext, Browser
+
+from resources.app_functions import get_now_datetime
+from resources.app_consts import SYSTEMS_CONFIGS_DIR_PATH
+from commands.abstract_class_commands import AbstractClassCommands, command, require_params
+
+
+
+class WebCommands(AbstractClassCommands):
+    """
+        Class with web commands.
+    """
+    def __init__(self, log_manager=None):
+        super().__init__()
+        self.log_manager = log_manager
+
+    @command("make_screenshot", "Сделать скриншот")
+    async def make_screenshot(self, page: Page, context: BrowserContext, params: dict) -> bytes:
+        screenshot_bytes = await page.screenshot(path=Path(f"{SYSTEMS_CONFIGS_DIR_PATH}/{params["system_uuid"]}/screenshots/{get_now_datetime('_', '-')}_sreenshot.png"))
+        return screenshot_bytes
+
+    @command("wait", "Пауза (сек)")
+    async def wait(self, page: Page, context: BrowserContext, params: dict) -> None:
+        seconds = float(int(params.get("delay", 1)))
+        await asyncio.sleep(seconds)
+
+    @command("wait_for_element", "Ждать появления элемента (сек)")
+    @require_params("selector")
+    async def wait_for_element(self, page: Page, context: BrowserContext, params: dict):
+        try:
+            await page.wait_for_selector(params["selector"], state="visible", timeout=params.get("timeout", 5000))
+        except Exception:
+            raise ValueError(f"Selector '{params["selector"]}' not found on page.")
+
+    @command("wait_for_network", "Ждать запросов сети (сек)")
+    async def wait_for_network(self, page: Page, context: BrowserContext, params: dict):
+        await page.wait_for_load_state("networkidle", timeout=30000)
+
+    @command("wait_for_url", "Ждать URL (сек)")
+    async def wait_for_url(self, page: Page, context: BrowserContext, params: dict):
+        await page.wait_for_url(params["url"], timeout=30000)
+
+    @command("reload_page", "Обновить страницу")
+    async def reload_page(self, page: Page, context: BrowserContext, params: dict):
+        await page.reload()
+
+    @command("auth", "Авторизоваться в системе")
+    @require_params("is_login_page_selector", "login_selector", "password_selector", "submit_selector", "login", "password")
+    async def auth(self, page: Page, context: BrowserContext, params: dict) -> None:
+        try:
+            await self.wait_for_element(page, context, params={"selector": params["is_login_page_selector"]})
+        except Exception:
+            return
+
+        login_selector = f'input[{params["login_selector"]}]'
+        password_selector = f'input[{params["password_selector"]}]'
+        submit_selector = f'button[{params["submit_selector"]}]'
+
+        await self.wait_for_element(page, context, params={"selector": login_selector})
+        await self.wait_for_element(page, context, params={"selector": password_selector})
+        await self.wait_for_element(page, context, params={"selector": submit_selector})
+
+        await page.fill(login_selector, params["login"])
+        await page.fill(password_selector, params["password"])
+        await page.click(submit_selector, delay=100)

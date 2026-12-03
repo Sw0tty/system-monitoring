@@ -1,0 +1,34 @@
+<ng-template #body>
+  <items-list
+    [isLoading]="isLoading()"
+    [columns]="systemsColumns()"
+    [items]="systems"
+    (onItemDblClick)="onItemDblClick($event)"
+  />
+</ng-template>
+
+<ng-template #systemStatusTpl let-system>
+  @if (system.is_active_monitoring) {
+    Online
+  } @else {
+    Offline
+  }
+</ng-template>
+
+<ng-template #systemActionsTpl let-system>
+  <button nz-button nzType="primary" [routerLink]="[system.id]">About</button>
+  @if (system.is_active_monitoring) {
+    <button nz-button nzType="primary" (click)="stopSystemActivity(system.id)">Stop</button>
+  } @else {
+    <button nz-button nzType="primary" (click)="runSystemActivity(system.id)">Run</button>
+  }
+  <button nz-button nzType="primary" (click)="showDeleteConfirmModal(system.id)">Delete</button>
+</ng-template>
+
+<app-content-layout [title]="'Systems list'" [headerActions]="headerActions" [body]="body" />
+<add-system-modal
+  [isVisible]="isAddModalVisible()"
+  [isLoading]="isAddModalLoading()"
+  (onOk)="addSystem($event)"
+  (onClose)="closeAddModal()"
+/>

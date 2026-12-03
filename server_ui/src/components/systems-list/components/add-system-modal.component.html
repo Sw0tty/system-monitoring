@@ -1,0 +1,20 @@
+<nz-modal
+  [nzVisible]="isVisible()"
+  nzTitle="New system"
+  (nzOnCancel)="onCancelHandler()"
+  (nzOnOk)="onOkHandler()"
+  [nzOkDisabled]="!isValid"
+  [nzOkLoading]="isLoading()"
+>
+  <ng-container *nzModalContent>
+    <form nz-form class="form" [formGroup]="formGroup">
+        <input nz-input formControlName="name" placeholder="Название" />
+        <nz-input-wrapper>
+          <nz-select class="select-block" nzInputAddonBefore formControlName="protocol" [nzOptions]="protocols"></nz-select>
+          <input nz-input formControlName="domainName" placeholder="Доменное имя" />
+          <nz-select class="select-block" nzInputAddonAfter formControlName="domain" [nzOptions]="domains"></nz-select>
+        </nz-input-wrapper>
+        <textarea nz-input cdkTextareaAutosize cdkAutosizeMinRows="4" cdkAutosizeMaxRows="4" formControlName="description"></textarea>
+    </form>
+  </ng-container>
+</nz-modal>

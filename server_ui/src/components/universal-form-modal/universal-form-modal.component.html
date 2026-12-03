@@ -1,0 +1,9 @@
+<form nz-form nzLayout="vertical" [formGroup]="data.form" (ngSubmit)="submit()">   
+  <ng-container *ngComponentOutlet="data.component"></ng-container>
+  <div class="buttons-container">
+    <button nz-button type="button" (click)="cancel()">Отмена</button>
+    <button nz-button nzType="primary" type="submit" [disabled]="!isValid">
+      {{ data.submitText ?? 'Сохранить' }}
+    </button>
+  </div>
+</form>

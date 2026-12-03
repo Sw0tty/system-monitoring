@@ -1,0 +1,36 @@
+<div class="toolbar">
+  @for (tool of tools(); track tool.id) {
+    <button nz-button (click)="tool.func()">{{ tool.title }}</button>
+  }
+</div>
+<nz-table #basicTable [nzData]="items()" [nzLoading]="isLoading()">
+  <thead>
+    <tr>
+      @for (col of columns(); track col.key) {
+        <th>{{ col.title }}</th>
+      }
+    </tr>
+  </thead>
+  <tbody>
+    @for (item of basicTable.data; track item.id) {
+      <tr (dblclick)="onItemDblClickHandler(item)">
+        @for (col of columns(); track col.key) {
+          <td>
+            @if (col.render) {
+              <ng-container *ngTemplateOutlet="col.render; context: { $implicit: item }"></ng-container>
+            } @else {
+              {{ item[col.key] }}
+            }
+          </td>
+          <!-- <td>{{ item.age }}</td>
+          <td>{{ item.address }}</td>
+          <td>
+            <a>Action 一 {{ item.name }}</a>
+            <nz-divider nzType="vertical" />
+            <a>Delete</a>
+          </td> -->
+        }
+      </tr>
+    }
+  </tbody>
+</nz-table>

@@ -1,0 +1,38 @@
+<nz-layout>
+  <nz-sider nzCollapsible [(nzCollapsed)]="isCollapsed" [nzTrigger]="null">
+    <div class="logo" routerLink="/"></div>
+    <div class="menu-items-container">
+      <ul nz-menu nzTheme="dark" nzMode="inline">
+        <li nz-submenu nzTitle="User" nzIcon="user">
+          <ul>
+            <li nz-menu-item>Tom</li>
+            <li nz-menu-item>Bill</li>
+            <li nz-menu-item>Alex</li>
+          </ul>
+        </li>
+        <li nz-submenu nzTitle="Team" nzIcon="team">
+          <ul>
+            <li nz-menu-item>Team 1</li>
+            <li nz-menu-item>Team 2</li>
+          </ul>
+        </li>
+        <li nz-menu-item routerLink="systems">
+          <nz-icon nzType="file" />
+          <span>Systems</span>
+        </li>
+        <li nz-menu-item routerLink="tasks">
+          <nz-icon nzType="function" nzTheme="outline" />
+          <span>Tasks</span>
+        </li>
+      </ul>
+    </div>
+    <nz-icon
+      class="trigger"
+      [nzType]="isCollapsed ? 'menu-unfold' : 'menu-fold'"
+      (click)="isCollapsed = !isCollapsed"
+    />
+  </nz-sider>
+  <div class="app-content-container">
+    <router-outlet></router-outlet>
+  </div>
+</nz-layout>

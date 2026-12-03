@@ -1,0 +1,4 @@
+<nz-card nzTitle="{{ data()?.name }}" [nzExtra]="extraTemplate">{{ data()?.name }}</nz-card>
+<ng-template #extraTemplate>
+    <nz-icon nzType="edit" nzTheme="outline" (click)="onEdit()" />
+</ng-template>

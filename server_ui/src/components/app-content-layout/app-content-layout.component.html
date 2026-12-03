@@ -1,0 +1,28 @@
+<nz-layout>
+  <!-- @if (header()) {
+    <nz-header>
+      <ng-container *ngTemplateOutlet="header()"></ng-container>
+    </nz-header>
+  } -->
+  <nz-page-header (nzBack)="onBackHandler()" [nzBackIcon]="!!backRoute() ? 'arrow-left' : null" [nzGhost]="false">
+    <nz-page-header-title>{{ title() }}</nz-page-header-title>
+    @if (subTitle()) {
+      <nz-page-header-subtitle>{{ subTitle() }}</nz-page-header-subtitle>
+    }
+    @if (headerActions()) {
+      <nz-page-header-extra>
+        <nz-space>
+          @for (action of headerActions(); track action.id) {
+            <button nz-button [nzType]="action.type ?? 'primary'" (click)="action.func()">{{ action.title }}</button>
+          }
+        </nz-space>
+      </nz-page-header-extra>
+    }
+  </nz-page-header>
+  <nz-content>
+    <div class="inner-content">
+      <ng-container *ngTemplateOutlet="body()"></ng-container>
+    </div>
+  </nz-content>
+  <!-- <nz-footer></nz-footer> -->
+</nz-layout>

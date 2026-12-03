@@ -1,0 +1,43 @@
+.trigger {
+    font-size: 18px;
+    line-height: 64px;
+    padding: 0 24px;
+    cursor: pointer;
+    color: #ffffff;
+    transition: color 0.3s;
+    height: 40px;
+}
+
+.trigger:hover {
+    color: #1890ff;
+}
+
+.logo {
+    height: 32px;
+    background: rgba(255, 255, 255, 0.2);
+    margin: 16px;
+}
+
+
+
+nz-sider {
+    :host ::ng-deep & .ant-layout-sider-children {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+}
+
+.menu-items-container {
+    overflow-y: auto;
+    overflow-x: hidden;
+    flex: 1 0 0%;
+}
+
+nz-layout {
+    height: 100%;
+}
+
+.app-content-container {
+    flex: auto;
+}

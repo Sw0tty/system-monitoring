@@ -1,0 +1,19 @@
+nz-card {
+    width: 250px;
+    height: 100px;
+    border-radius: 10px;
+}
+
+nz-card ::ng-deep .ant-card-head {
+    padding: 0 10px;
+    height: 0;
+}
+
+nz-card ::ng-deep .ant-card-head-title,
+nz-card ::ng-deep .ant-card-extra {
+    padding: 0;
+}
+
+nz-card ::ng-deep .ant-card-head-wrapper {
+    height: 100%;
+}

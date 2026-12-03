@@ -1,0 +1,13 @@
+<ng-template #body>
+  @if (isLoading()) {
+    <nz-card [nzLoading]="true" [nzBordered]="false"></nz-card>
+  } @else {
+    <div class="btn-wrapper" nz-flex nzGap="middle" nzWrap="wrap">
+      @for (item of tasks; track item) {
+        <task-card [data]="item" />
+      }
+    </div>
+  }
+</ng-template>
+
+<app-content-layout [title]="'Tasks templates list'" [body]="body" [headerActions]="!isLoading() ? headerActions : []" />

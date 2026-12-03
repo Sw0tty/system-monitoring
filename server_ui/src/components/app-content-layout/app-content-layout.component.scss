@@ -1,0 +1,31 @@
+:host {
+    height: 100%;
+    display: flex;
+    flex: auto;
+}
+
+nz-layout {
+    margin: 16px;
+    display: flex;
+    flex-direction: column;
+    row-gap: 16px;
+}
+
+nz-content {
+    display: flex;
+}
+
+nz-page-header, .inner-content {
+    border-radius: 10px;
+}
+
+.inner-content {
+    padding: 24px;
+    background: #fff;
+    min-height: 360px;
+    flex: 1 0 0%;
+}
+
+nz-footer {
+    text-align: center;
+}
