@@ -6,6 +6,7 @@
 ### Built With
 
 ![Python][Python-url]
+![Node][Node-url]
 [![Angular][Angular.io]][Angular-url]
 ![Vite][Vite-url]
 ![TypeScript][TypeScript-url]
@@ -53,3 +54,4 @@ During setup, it is in the background and waits for a command from the server to
 [Angular-url]: https://angular.io/
 [Vite-url]: https://img.shields.io/badge/Vite-8678FD?style=for-the-badge&logo=vite&logoColor=FFCE26
 [TypeScript-url]: https://img.shields.io/badge/TypeScript-3179C7?style=for-the-badge&logo=typescript&logoColor=FFFFFF
+[Node-url]: https://img.shields.io/badge/Node-26.14.0-555555?style=for-the-badge&logo=node.js&logoColor=5FA04E&labelColor=ffffff

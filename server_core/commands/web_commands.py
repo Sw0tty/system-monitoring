@@ -21,6 +21,14 @@ class WebCommands(AbstractClassCommands):
         screenshot_bytes = await page.screenshot(path=Path(f"{SYSTEMS_CONFIGS_DIR_PATH}/{params["system_uuid"]}/screenshots/{get_now_datetime('_', '-')}_sreenshot.png"))
         return screenshot_bytes
 
+    @command("click_element", "Кликнуть по элементу")
+    @require_params("selector")
+    async def click_element(self, page: Page, context: BrowserContext, params: dict):
+        try:
+            await page.click(params["selector"], delay=int(params.get("delay", 100)))
+        except Exception:
+            raise ValueError(f"Selector '{params["selector"]}' not found on page.")
+        
     @command("wait", "Пауза (сек)")
     async def wait(self, page: Page, context: BrowserContext, params: dict) -> None:
         seconds = float(int(params.get("delay", 1)))
@@ -30,7 +38,7 @@ class WebCommands(AbstractClassCommands):
     @require_params("selector")
     async def wait_for_element(self, page: Page, context: BrowserContext, params: dict):
         try:
-            await page.wait_for_selector(params["selector"], state="visible", timeout=params.get("timeout", 5000))
+            await page.wait_for_selector(params["selector"], state="visible", timeout=int(params.get("timeout", 5000)))
         except Exception:
             raise ValueError(f"Selector '{params["selector"]}' not found on page.")
 
@@ -39,6 +47,7 @@ class WebCommands(AbstractClassCommands):
         await page.wait_for_load_state("networkidle", timeout=30000)
 
     @command("wait_for_url", "Ждать URL (сек)")
+    @require_params("url")
     async def wait_for_url(self, page: Page, context: BrowserContext, params: dict):
         await page.wait_for_url(params["url"], timeout=30000)
 
