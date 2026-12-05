@@ -1,11 +1,14 @@
 import uvicorn
 from fastapi import FastAPI
+from sqlmodel import SQLModel
 from contextlib import asynccontextmanager
 from fastapi.middleware.cors import CORSMiddleware
 
 from routers import scenarios_routers
+from resources.db_engine import db_engine
 from commands.web_commands import WebCommands
 from managers.configs.config_manager import ConfigManager
+from resources.app_consts import DB_SYSTEMS_CONFIGS_DIR_PATH
 from managers.workers.browser_worker_manager import BrowserWorkerManager
 from managers.workers.scenario_worker_manager import ScenarioWorkerManager
 from routers import web_systems_routers, tasks_templates_routers, app_routers
@@ -14,6 +17,9 @@ from routers import web_systems_routers, tasks_templates_routers, app_routers
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    async with db_engine.begin() as conn:
+        await conn.run_sync(SQLModel.metadata.create_all)
+
     browser_manager = BrowserWorkerManager(False)
     browser = await browser_manager.init_browser()
     config_manager = ConfigManager()
@@ -28,8 +34,10 @@ async def lifespan(app: FastAPI):
     yield
 
     await browser_manager.stop()
+    await db_engine.dispose()
 
 
+# --- FastAPI engine ---
 app = FastAPI(
     title="CoreAPI",
     description="",

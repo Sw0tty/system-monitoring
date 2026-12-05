@@ -24,7 +24,15 @@ export abstract class BaseApiService<T> {
         return;
     }
 
-    public async loadItem(id: UUID) {
+    public async loadRawItems() {
+        const response = await this.httpService.get<T>(`${this.endpoint}/raw_data`);
+        if (response.status === 200) {
+            return response.data;
+        }
+        return;
+    }
+
+    public async loadItemById(id: UUID) {
         const response = await this.httpService.get<T>(`${this.endpoint}/${id}`);
         if (response.status === 200) {
             return response.data;
@@ -37,11 +45,11 @@ export abstract class BaseApiService<T> {
     }
 
     public async deleteItem(id: UUID) {
-        return await this.httpService.delete<any>(`${this.endpoint}/delete`, { params: { id: id } });
+        return await this.httpService.delete<any>(`${this.endpoint}/${id}`);
     }
 
-    // public async putItem(id: UUID) {
-    //     return await this.httpService.patch<any>('systems/delete', { params: { id: id } });
-    // }
+    public async updateItem(data: any) {
+        return await this.httpService.patch<any>(`${this.endpoint}/update`, data);
+    }
 
 }

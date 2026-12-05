@@ -39,7 +39,7 @@ export class AboutSystemComponent implements OnInit {
 
     public async loadSystemData() {
         this.isLoading.set(true);
-        this.systemData = await this.systemService.loadItem(this.id());
+        this.systemData = await this.systemService.loadItemById(this.id());
         this.isLoading.set(false);
     }
 

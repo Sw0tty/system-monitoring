@@ -16,9 +16,6 @@ if TYPE_CHECKING:
 
 class ScenarioWorkerManager:
     def __init__(self, browser: Browser, scenarios_manager: SystemScenariosConfigManager, web_commands: WebCommands, log_manager=None):
-        # self.system_id = system_id
-        # self._context = context
-        # self._page = page
         self.web_commands = web_commands
         self.browser = browser
         self.scenario_manager = scenarios_manager
@@ -104,8 +101,6 @@ class ScenarioWorkerManager:
                     page = None
                     iteration = 0
                     await asyncio.sleep(10)
-
-                # await asyncio.sleep(10)
 
         except asyncio.CancelledError:
             print(f"[{key}] Сценарий остановлен.")

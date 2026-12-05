@@ -1,10 +1,8 @@
 from uuid import UUID
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 
-from models.task_models import TaskModel
-from commands.web_commands import WebCommands
-from dependencies import get_config_manager, get_web_commands
-from managers.configs.config_manager import ConfigManager
+from dependencies import TaskDBManagerDep, WebCommandsDep
+from models.task_models import TaskDBModel, TaskCreateModel
 
 
 
@@ -14,45 +12,51 @@ router = APIRouter(
 )
 
 
-@router.get("")
-async def get_tasks(cm: ConfigManager = Depends(get_config_manager)):
-    return cm.tasks.get_items()
+@router.get("", response_model=list[TaskDBModel])
+async def get_tasks(taskDBM: TaskDBManagerDep):
+    return await taskDBM.get_all()
+
+
+
+@router.get("/raw_data", response_model=list[TaskDBModel])
+async def get_raw_tasks(taskDBM: TaskDBManagerDep):
+    return await taskDBM.get_all()
 
 
 
 @router.get("/commands")
-async def get_commands(wc: WebCommands = Depends(get_web_commands)):
+async def get_commands(wc: WebCommandsDep):
     return wc.commands_list_for_frontend()
 
 
 
-@router.get("/{task_id}")
-async def get_task(task_id: UUID, cm: ConfigManager = Depends(get_config_manager)):
-    item = cm.tasks.find_item_by_id(task_id)
+@router.get("/{id}")
+async def get_task(id: UUID, taskDBM: TaskDBManagerDep):
+    item = await taskDBM.get(id)
     if not item:
         raise HTTPException(status_code=404, detail="Задача не найдена")
     return item
 
 
 
-@router.post("/add", status_code=201)
-async def add_task(item: TaskModel, cm: ConfigManager = Depends(get_config_manager)):
-    await cm.tasks.add_item(TaskModel.model_validate(item))
+@router.post("/add", response_model=TaskDBModel, status_code=201)
+async def add_task(item: TaskCreateModel, taskDBM: TaskDBManagerDep):
+    return await taskDBM.create(item)
 
 
 
-@router.put("/put", status_code=201)
-async def put_task(item: TaskModel, cm: ConfigManager = Depends(get_config_manager)):
-    existing_item = cm.tasks.find_item_by_id(item.id)
+@router.patch("/update", response_model=TaskDBModel, status_code=201)
+async def put_task(item: TaskDBModel, taskDBM: TaskDBManagerDep):
+    existing_item = taskDBM.get(item.id)
     if not existing_item:
         raise HTTPException(status_code=404, detail="Элемент не найден")
-    await cm.tasks.put_item(item)
+    await taskDBM.update(item, TaskDBModel)
 
 
 
-@router.delete("/delete", status_code=200)
-async def delete_task(id: UUID, cm: ConfigManager = Depends(get_config_manager)):
-    item_info = cm.tasks.find_item_by_id(id)
+@router.delete("/{id}", status_code=200)
+async def delete_task(id: UUID, taskDBM: TaskDBManagerDep):
+    item_info = taskDBM.get(id)
     if not item_info:
         raise HTTPException(status_code=404, detail="Элемент не найден")
-    await cm.tasks.delete_item(id)
+    await taskDBM.delete(id)
