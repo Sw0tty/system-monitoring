@@ -55,6 +55,11 @@ class WebCommands(AbstractClassCommands):
     async def reload_page(self, page: Page, context: BrowserContext, params: dict):
         await page.reload()
 
+    @command("fill_input", "Ввести информацию (input, textarea, contenteditable)")
+    @require_params("selector", "value")
+    async def fill_input(self, page: Page, context: BrowserContext, params: dict):
+        await page.locator(params["selector"]).fill(params["value"])
+
     @command("auth", "Авторизоваться в системе")
     @require_params("is_login_page_selector", "login_selector", "password_selector", "submit_selector", "login", "password")
     async def auth(self, page: Page, context: BrowserContext, params: dict) -> None:
