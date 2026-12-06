@@ -15,12 +15,12 @@ class ScenarioStepModel(BaseListConfigModel):
 
 
 
-class ScenarioStepDBModel(SQLModel, UUIDMixin, CreatedAtMixin, UpdatedAtMixin, table=True):
-    __tablename__ = "scenario_steps"
+# class ScenarioStepDBModel(SQLModel, UUIDMixin, CreatedAtMixin, UpdatedAtMixin, table=True):
+#     __tablename__ = "scenario_steps"
 
-    name: str
-    description: str | None = None
-    scenario_id: UUID = Field(foreign_key="scenarios.id", ondelete="CASCADE")
+#     name: str
+#     description: str | None = None
+#     scenario_id: UUID = Field(foreign_key="scenarios.id", ondelete="CASCADE")
 
 
 class ScenarioStepCreateModel(SQLModel):

@@ -1,4 +1,6 @@
 from uuid import UUID
+from typing import Any
+from sqlalchemy import JSON
 from sqlmodel import SQLModel, Field
 from datetime import datetime, timezone
 
@@ -26,6 +28,7 @@ class ScenarioDBModel(SQLModel, UUIDMixin, CreatedAtMixin, UpdatedAtMixin, table
     is_active: bool = False
     cookie_id: UUID | None = None
     system_id: UUID = Field(foreign_key="systems.id", ondelete="CASCADE")
+    flow: dict[str, Any] = Field(default_factory=dict, sa_type=JSON)
 
 
 class ScenarioCreateModel(SQLModel):
