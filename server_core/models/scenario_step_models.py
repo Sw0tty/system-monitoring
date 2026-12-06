@@ -3,7 +3,7 @@ from sqlmodel import SQLModel, Field
 from datetime import datetime, timezone
 
 from models.task_models import TaskModel, TaskDBModel
-from models.base_models import BaseListConfigModel, UUIDMixin
+from models.base_models import BaseListConfigModel, UUIDMixin, CreatedAtMixin, UpdatedAtMixin
 
 
 
@@ -15,17 +15,25 @@ class ScenarioStepModel(BaseListConfigModel):
 
 
 
-class ScenarioStepCreateModel(SQLModel):
+class ScenarioStepDBModel(SQLModel, UUIDMixin, CreatedAtMixin, UpdatedAtMixin, table=True):
+    __tablename__ = "scenario_steps"
+
     name: str
     description: str | None = None
     scenario_id: UUID = Field(foreign_key="scenarios.id", ondelete="CASCADE")
 
 
-class ScenarioStepDBModel(UUIDMixin, ScenarioStepCreateModel, table=True):
-    __tablename__ = "scenario_steps"
+class ScenarioStepCreateModel(SQLModel):
+    name: str
+    description: str | None = None
+    scenario_id: UUID
 
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class ScenarioStepUpdateModel(SQLModel):
+    id: UUID
+    name: str
+    description: str | None = None
+    scenario_id: UUID
 
 
 class ScenarioStepResourceModel(ScenarioStepCreateModel):

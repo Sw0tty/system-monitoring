@@ -1,9 +1,11 @@
 import os
-import argparse
-import subprocess
 import sys
 import time
+import argparse
+import subprocess
 from pathlib import Path
+
+
 
 ROOT_DIR = Path(__file__).resolve().parent
 SERVER_DIR = ROOT_DIR / "server_core"
@@ -14,12 +16,10 @@ def parse_args():
     parser.add_argument(
         "-serve", "--backend",
         action="store_true",
-        help="Включить автоперезагрузку Uvicorn при изменении кода (--reload)",
     )
     parser.add_argument(
         "-ui", "--frontend",
         action="store_true",
-        help="Включить автоперезагрузку Uvicorn при изменении кода (--reload)",
     )
     return parser.parse_args()
 
@@ -34,6 +34,33 @@ def get_python_executable() -> str:
             return str(venv_python)
     return sys.executable
 
+def run_backend_on_windows(env, python_exe):
+    print(f"🚀 Открываем консоль Backend...")
+    return subprocess.Popen(
+        [
+            "cmd",
+            "/k",
+            python_exe,
+            "-m",
+            "uvicorn",
+            "server_core.main:app",
+            "--host",
+            "0.0.0.0",
+            "--port",
+            "8000",
+        ],
+        cwd=ROOT_DIR,
+        env=env,
+        creationflags=subprocess.CREATE_NEW_CONSOLE,
+    )
+
+def run_frontend_on_windows():
+    print("🚀 Открываем консоль Frontend...")
+    return subprocess.Popen(
+        ["cmd", "/k", "npm start"],
+        cwd=UI_DIR,
+        creationflags=subprocess.CREATE_NEW_CONSOLE,
+    )
 
 def main():
     args = parse_args()
@@ -50,34 +77,17 @@ def main():
 
     try:
         if is_windows:
-            print(f"🚀 Открываем консоль Backend...")
-            backend_proc = subprocess.Popen(
-                [
-                    "cmd",
-                    "/k",
-                    python_exe,
-                    "-m",
-                    "uvicorn",
-                    "server_core.main:app",
-                    "--host",
-                    "0.0.0.0",
-                    "--port",
-                    "8000",
-                ],
-                cwd=ROOT_DIR,
-                env=env,
-                creationflags=subprocess.CREATE_NEW_CONSOLE,
-            )
-
-            processes.append(backend_proc)
-
-            print("🚀 Открываем консоль Frontend...")
-            ui_proc = subprocess.Popen(
-                ["cmd", "/k", "npm start"],
-                cwd=UI_DIR,
-                creationflags=subprocess.CREATE_NEW_CONSOLE,
-            )
-            processes.append(ui_proc)
+            if args.backend:
+                backend_proc = run_backend_on_windows(env, python_exe)
+                processes.append(backend_proc)
+            elif args.frontend:
+                ui_proc = run_frontend_on_windows()
+                processes.append(ui_proc)
+            else:
+                backend_proc = run_backend_on_windows(env, python_exe)
+                processes.append(backend_proc)
+                ui_proc = run_frontend_on_windows()
+                processes.append(ui_proc)
         else:
             print("🚀 Запуск сервисов...")
             backend_proc = subprocess.Popen(

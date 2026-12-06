@@ -1,8 +1,8 @@
 from uuid import UUID
 from fastapi import APIRouter, HTTPException
 
-from dependencies import ScenarioDBManagerDep
-from models.scenario_models import ScenarioDBModel, ScenarioCreateModel
+from dependencies import DBManagerDep, ScenarioWorkerManagerDep
+from models.scenario_models import ScenarioDBModel, ScenarioCreateModel, ScenarioUpdateModel
 
 
 
@@ -13,14 +13,14 @@ router = APIRouter(
 
 
 @router.get("", response_model=list[ScenarioDBModel])
-async def get_scenarios(scenarioDBM: ScenarioDBManagerDep):
-    return await scenarioDBM.get_all()
+async def get_scenarios(dbm: DBManagerDep):
+    return await dbm.scenarios.get_all()
 
 
 
 @router.get("/{id}", response_model=ScenarioDBModel)
-async def get_scenario(id: UUID, scenarioDBM: ScenarioDBManagerDep):
-    item = await scenarioDBM.get(id, id)
+async def get_scenario(id: UUID, dbm: DBManagerDep):
+    item = await dbm.scenarios.get(id, id)
     if not item:
         raise HTTPException(status_code=404, detail="Сценарий не найдена")
     return item
@@ -28,23 +28,56 @@ async def get_scenario(id: UUID, scenarioDBM: ScenarioDBManagerDep):
 
 
 @router.post("/add", response_model=ScenarioDBModel, status_code=201)
-async def add_scenario(item: ScenarioCreateModel, scenarioDBM: ScenarioDBManagerDep):
-    return await scenarioDBM.create(item)
+async def add_scenario(item: ScenarioCreateModel, dbm: DBManagerDep):
+    system = await dbm.systems.get(item.system_id)
+    if not system:
+        raise HTTPException(status_code=404, detail=f"Система с id '{item.system_id}' не найдена")
+    return await dbm.scenarios.create(item)
 
 
 
-# @router.patch("/update", status_code=201)
-# async def put_scenario(item: ScenarioModel, system_id: UUID, cm: ConfigManager = Depends(get_config_manager)):
-#     existing_item = cm.scenarios.find_item_by_id(system_id, item.id)
-#     if not existing_item:
-#         raise HTTPException(status_code=404, detail="Элемент не найден")
-#     await cm.scenarios.put_item(system_id, item)
+@router.patch("/update", status_code=201)
+async def patch_scenario(item: ScenarioUpdateModel, system_id: UUID, dbm: DBManagerDep):
+    existing_item = await dbm.scenarios.get(system_id, item.id)
+    if not existing_item:
+        raise HTTPException(status_code=404, detail="Элемент не найден")
+    return await dbm.scenarios.update(existing_item, item)
 
 
 
 @router.delete("/{id}", status_code=200)
-async def delete_scenario(id: UUID, scenarioDBM: ScenarioDBManagerDep):
-    item_info = await scenarioDBM.get(id)
+async def delete_scenario(id: UUID, dbm: DBManagerDep):
+    item_info = await dbm.scenarios.get(id)
     if not item_info:
         raise HTTPException(status_code=404, detail="Элемент не найден")
-    await scenarioDBM.delete(id)
+    return await dbm.scenarios.delete(id)
+
+
+
+@router.post("/{id}/start", status_code=200)
+async def start_scenario(id: UUID, swm: ScenarioWorkerManagerDep, dbm: DBManagerDep):
+    scenario = await dbm.scenarios.get(id)
+    if not scenario:
+        raise HTTPException(status_code=404, detail="Сценарий не найден")
+    system = await dbm.systems.get(scenario.system_id)
+    if not system:
+        raise HTTPException(status_code=404, detail="Система не найден")
+    if scenario.is_active or swm.check_active_scenario(system.id, scenario.id):
+        raise HTTPException(status_code=400, detail="Сценарий уже запущен")
+    scenario = await dbm.scenarios.update(scenario, { "is_active": True })
+    await swm.start_scenario(system, scenario)
+
+
+
+@router.post("/{id}/stop", status_code=200)
+async def stop_scenario(id: UUID, swm: ScenarioWorkerManagerDep, dbm: DBManagerDep):
+    scenario = await dbm.scenarios.get(id)
+    if not scenario:
+        raise HTTPException(status_code=404, detail="Сценарий не найден")
+    system = await dbm.systems.get(scenario.system_id)
+    if not system:
+        raise HTTPException(status_code=404, detail="Система не найден")
+    if not scenario.is_active or not swm.check_active_scenario(system.id, scenario.id):
+        raise HTTPException(status_code=400, detail="Сценарий не запущен")
+    scenario = await dbm.scenarios.update(scenario, { "is_active": False })
+    await swm.stop_scenario(system, scenario)

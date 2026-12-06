@@ -2,13 +2,15 @@ import os
 import asyncio
 from uuid import UUID, uuid4
 from typing import TYPE_CHECKING
-from playwright.async_api import Browser, Page, BrowserContext, ViewportSize
-from resources.app_consts import SYSTEMS_CONFIGS_DIR_PATH
+from playwright.async_api import Browser, ViewportSize
+
+from resources.app_consts import APP_DATA_DIR_PATH
 
 
 if TYPE_CHECKING:
     from commands.web_commands import WebCommands
-    from models.scenario_models import ScenarioModel
+    from models.system_models import SystemDBModel
+    from models.scenario_models import ScenarioDBModel
     from models.scenario_step_models import ScenarioStepModel
     from models.task_models import TaskModel
     from managers.configs.system_scenarios_config_manager import SystemScenariosConfigManager
@@ -22,26 +24,29 @@ class ScenarioWorkerManager:
         self.log_manager = log_manager
         self._active_tasks: dict[tuple[str, str], asyncio.Task] = {}
 
-    async def start_scenario(self, system_uuid: UUID, system_url: str, scenario: ScenarioModel):
-        key = (str(system_uuid), str(scenario.id))
+    @staticmethod
+    def _get_scenario_key(system_id: UUID, scenario_id: UUID):
+        return (str(system_id), str(scenario_id))
+    
+    def check_active_scenario(self, system_id: UUID, scenario_id: UUID):
+        key = self._get_scenario_key(system_id, scenario_id)
         if key in self._active_tasks and not self._active_tasks[key].done():
-            raise RuntimeError("Сценарий уже запущен")
+            return True
+        return False
 
-        scenario.is_active = True
-        await self.scenario_manager.put_item(system_uuid, scenario)
+    async def start_scenario(self, system: SystemDBModel, scenario: ScenarioDBModel):
+        key = self._get_scenario_key(system.id, scenario.id)
 
         base_args = {
-            "system_uuid": system_uuid,
-            "system_url": system_url
+            "system_uuid": system.id,
+            "system_url": system.url
         }
         task = asyncio.create_task(self._run_infinite_loop(key, base_args, scenario))
         self._active_tasks[key] = task
 
-    async def stop_scenario(self, system_uuid: UUID, scenario: ScenarioModel):
-        key = (str(system_uuid), str(scenario.id))
+    async def stop_scenario(self, system: SystemDBModel, scenario: ScenarioDBModel):
+        key = self._get_scenario_key(system.id, scenario.id)
         task = self._active_tasks.get(key)
-        scenario.is_active = True
-        await self.scenario_manager.put_item(system_uuid, scenario)
         if task and not task.done():
             task.cancel()
             try:
@@ -49,7 +54,7 @@ class ScenarioWorkerManager:
             except asyncio.CancelledError:
                 pass
 
-    async def _run_infinite_loop(self, key: tuple[str, str], base_args: dict[str, str], scenario: ScenarioModel):
+    async def _run_infinite_loop(self, key: tuple[str, str], base_args: dict[str, str], scenario: ScenarioDBModel):
         max_reloads = 50
         context = None
         page = None
@@ -57,7 +62,7 @@ class ScenarioWorkerManager:
 
         use_auth = True
         viewport: ViewportSize = {"width": 1920, "height": 1080}
-        system_cookie_path = f"{SYSTEMS_CONFIGS_DIR_PATH}/{base_args["system_uuid"]}/cookies/{scenario.cookie_id}.json"
+        system_cookie_path = f"{APP_DATA_DIR_PATH}/{base_args["system_uuid"]}/cookies/{scenario.cookie_id}.json"
         # if os.path.exists(system_cookie_path):
         #     # self.context = await self.browser.new_context(storage_state="auth.json")
         #     context = await self.browser.new_context(viewport=viewport, storage_state=system_cookie_path)
@@ -66,7 +71,7 @@ class ScenarioWorkerManager:
         #     context = await self.browser.new_context(viewport=viewport)
         #     scenario.cookie_id = uuid4()
         #     await self.scenario_manager.put_item(UUID(base_args["system_uuid"]), scenario)
-        #     await context.storage_state(path=f"{SYSTEMS_CONFIGS_DIR_PATH}/{base_args["system_uuid"]}/cookies/{scenario.cookie_id}.json")
+        #     await context.storage_state(path=f"{APP_DATA_DIR_PATH}/{base_args["system_uuid"]}/cookies/{scenario.cookie_id}.json")
         
         if use_auth and scenario.cookie_id and os.path.exists(system_cookie_path):
             context = await self.browser.new_context(viewport=viewport, storage_state=system_cookie_path)
@@ -91,7 +96,7 @@ class ScenarioWorkerManager:
                     if not scenario.cookie_id:
                         scenario.cookie_id = uuid4()
                         await self.scenario_manager.put_item(UUID(base_args["system_uuid"]), scenario)
-                    await context.storage_state(path=f"{SYSTEMS_CONFIGS_DIR_PATH}/{base_args["system_uuid"]}/cookies/{scenario.cookie_id}.json")
+                    await context.storage_state(path=f"{APP_DATA_DIR_PATH}/{base_args["system_uuid"]}/cookies/{scenario.cookie_id}.json")
                 except asyncio.CancelledError:
                     raise
                 except Exception as e:

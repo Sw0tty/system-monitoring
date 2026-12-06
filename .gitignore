@@ -3,5 +3,6 @@
 venv/
 systems_configs/
 debug/
+app_data/*
 .env
 telebot/main.py

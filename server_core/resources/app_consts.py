@@ -10,8 +10,8 @@ SYSTEMS_CONFIGS_DIR_PATH = Path(
     os.getenv("SYSTEMS_CONFIGS_DIR_PATH", "systems_configs")
 )
 
-DB_SYSTEMS_CONFIGS_DIR_PATH = Path(
-    os.getenv("DB_SYSTEMS_CONFIGS_DIR_PATH", "systems_configs")
+APP_DATA_DIR_PATH = Path(
+    os.getenv("APP_DATA_DIR_PATH", "./app_data")
 )
 
 # SYSTEM_CONFIG_DIR_PATH = os.getenv("SYSTEMS_CONFIGS_DIR_PATH")

@@ -8,7 +8,6 @@ from routers import scenarios_routers
 from resources.db_engine import db_engine
 from commands.web_commands import WebCommands
 from managers.configs.config_manager import ConfigManager
-from resources.app_consts import DB_SYSTEMS_CONFIGS_DIR_PATH
 from managers.workers.browser_worker_manager import BrowserWorkerManager
 from managers.workers.scenario_worker_manager import ScenarioWorkerManager
 from routers import web_systems_routers, tasks_templates_routers, app_routers

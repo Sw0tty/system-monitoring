@@ -1,8 +1,7 @@
 from uuid import UUID
 from sqlmodel import SQLModel, select
-from datetime import datetime, timezone
-from typing import Generic, TypeVar, Type, Sequence
 from sqlmodel.ext.asyncio.session import AsyncSession
+from typing import Any, Generic, TypeVar, Type, Sequence
 
 
 
@@ -14,9 +13,15 @@ class BaseManager(Generic[ModelType]):
         self.session = session
 
     async def get(self, item_id: UUID) -> ModelType | None:
+        """
+            Returns item by id.
+        """
         return await self.session.get(self.model, item_id)
 
     async def get_all(self, limit: int | None = None) -> Sequence[ModelType]:
+        """
+            Returns items.
+        """
         if limit is not None:
             statement = statement.limit(limit)
         else:
@@ -25,26 +30,36 @@ class BaseManager(Generic[ModelType]):
         return result.all()
 
     async def create(self, schema_in: SQLModel) -> ModelType:
+        """
+            Creates new item.
+        """
         db_obj = self.model.model_validate(schema_in)
         self.session.add(db_obj)
         await self.session.commit()
         await self.session.refresh(db_obj)
         return db_obj
 
-    async def update(self, db_obj: ModelType, schema_in: SQLModel) -> ModelType:
-        update_data = schema_in.model_dump(exclude_unset=True)
-        if hasattr(db_obj, "updated_at"):
-            update_data["updated_at"] = datetime.now(timezone.utc)
-        db_obj.sqlmodel_update(update_data)
-        self.session.add(db_obj)
+    async def update(self, existing_obj: ModelType, schema_in: SQLModel | dict[str, Any]) -> ModelType:
+        """
+            Updates the passed element and its new data.
+        """
+        if isinstance(schema_in, dict):
+            update_data = dict(schema_in)
+        else:
+            update_data = schema_in.model_dump(exclude_unset=True, exclude={"id"})
+        existing_obj.sqlmodel_update(update_data)
+        self.session.add(existing_obj)
         await self.session.commit()
-        await self.session.refresh(db_obj)
-        return db_obj
+        await self.session.refresh(existing_obj)
+        return existing_obj
 
     async def delete(self, item_id: UUID) -> bool:
-        db_obj = await self.get(item_id)
-        if not db_obj:
+        """
+            Deletes item by id.
+        """
+        existing_obj = await self.get(item_id)
+        if not existing_obj:
             return False
-        await self.session.delete(db_obj)
+        await self.session.delete(existing_obj)
         await self.session.commit()
         return True

@@ -2,8 +2,8 @@ import asyncio
 from pathlib import Path
 from playwright.async_api import Page, BrowserContext, Browser
 
+from resources.app_consts import APP_DATA_DIR_PATH
 from resources.app_functions import get_now_datetime
-from resources.app_consts import SYSTEMS_CONFIGS_DIR_PATH
 from commands.abstract_class_commands import AbstractClassCommands, command, require_params
 
 
@@ -18,7 +18,7 @@ class WebCommands(AbstractClassCommands):
 
     @command("make_screenshot", "Сделать скриншот")
     async def make_screenshot(self, page: Page, context: BrowserContext, params: dict) -> bytes:
-        screenshot_bytes = await page.screenshot(path=Path(f"{SYSTEMS_CONFIGS_DIR_PATH}/{params["system_uuid"]}/screenshots/{get_now_datetime('_', '-')}_sreenshot.png"))
+        screenshot_bytes = await page.screenshot(path=Path(f"{APP_DATA_DIR_PATH}/{params["system_uuid"]}/screenshots/{get_now_datetime('_', '-')}_sreenshot.png"))
         return screenshot_bytes
 
     @command("click_element", "Кликнуть по элементу")

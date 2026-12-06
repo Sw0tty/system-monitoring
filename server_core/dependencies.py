@@ -3,13 +3,12 @@ from typing import AsyncGenerator, Annotated
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from commands.web_commands import WebCommands
+from managers.database.db_manager import DBManager
 from resources.db_engine import async_session_maker
 from managers.configs.config_manager import ConfigManager
 from managers.workers.browser_worker_manager import BrowserWorkerManager
 from managers.workers.scenario_worker_manager import ScenarioWorkerManager
-from managers.database.tasks_manager import TaskDBManager
-from managers.database.systems_manager import SystemDBManager
-from managers.database.scenarios_manager import ScenarioDBManager
+
 
 
 def get_browser_manager(request: Request) -> BrowserWorkerManager:
@@ -38,16 +37,6 @@ async def get_session() -> AsyncGenerator[AsyncSession, None]:
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 
-async def get_task_db_manager(session: SessionDep) -> TaskDBManager:
-    return TaskDBManager(session)
-TaskDBManagerDep = Annotated[TaskDBManager, Depends(get_task_db_manager)]
-
-
-async def get_system_db_manager(session: SessionDep) -> SystemDBManager:
-    return SystemDBManager(session)
-SystemDBManagerDep = Annotated[SystemDBManager, Depends(get_system_db_manager)]
-
-
-async def get_scenario_db_manager(session: SessionDep) -> ScenarioDBManager:
-    return ScenarioDBManager(session)
-ScenarioDBManagerDep = Annotated[ScenarioDBManager, Depends(get_scenario_db_manager)]
+async def get_db_manager(session: SessionDep) -> DBManager:
+    return DBManager(session)
+DBManagerDep = Annotated[DBManager, Depends(get_db_manager)]

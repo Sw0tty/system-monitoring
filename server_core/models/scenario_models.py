@@ -2,8 +2,8 @@ from uuid import UUID
 from sqlmodel import SQLModel, Field
 from datetime import datetime, timezone
 
-from models.base_models import BaseListConfigModel, UUIDMixin
 from models.scenario_step_models import ScenarioStepModel
+from models.base_models import BaseListConfigModel, UUIDMixin, CreatedAtMixin, UpdatedAtMixin
 
 
 
@@ -18,7 +18,9 @@ class ScenarioModel(BaseListConfigModel):
 
 
 
-class ScenarioCreateModel(SQLModel):
+class ScenarioDBModel(SQLModel, UUIDMixin, CreatedAtMixin, UpdatedAtMixin, table=True):
+    __tablename__ = "scenarios"
+
     name: str
     description: str | None = None
     is_active: bool = False
@@ -26,11 +28,21 @@ class ScenarioCreateModel(SQLModel):
     system_id: UUID = Field(foreign_key="systems.id", ondelete="CASCADE")
 
 
-class ScenarioDBModel(UUIDMixin, ScenarioCreateModel, table=True):
-    __tablename__ = "scenarios"
+class ScenarioCreateModel(SQLModel):
+    name: str
+    description: str | None = None
+    is_active: bool = False
+    cookie_id: UUID | None = None
+    system_id: UUID
 
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class ScenarioUpdateModel(SQLModel):
+    id: UUID
+    name: str
+    description: str | None = None
+    is_active: bool = False
+    cookie_id: UUID | None = None
+    system_id: UUID
 
 
 class ScenarioResourceModel(ScenarioCreateModel):

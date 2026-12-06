@@ -1,11 +1,8 @@
 import uuid
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 
-from models.scenario_models import ScenarioModel
-from managers.configs.config_manager import ConfigManager
-from managers.workers.scenario_worker_manager import ScenarioWorkerManager
-from dependencies import get_config_manager, get_scenario_worker, SystemDBManagerDep
-from models.system_models import SystemCreateModel, SystemDBModel, SystemResourceModel
+from dependencies import DBManagerDep
+from models.system_models import SystemUpdateModel, SystemCreateModel, SystemDBModel, SystemResourceModel
 
 
 
@@ -16,89 +13,53 @@ router = APIRouter(
 
 
 @router.get("", response_model=list[SystemResourceModel])
-async def get_systems(systemDBM: SystemDBManagerDep):
+async def get_systems(dbm: DBManagerDep):
     """
         Return resources data.
     """
-    return await systemDBM.get_items_resources()
+    return await dbm.systems.get_items_resources()
 
 
 
 @router.get("/raw_data", response_model=list[SystemDBModel])
-async def get_raw_systems(systemDBM: SystemDBManagerDep):
+async def get_raw_systems(dbm: DBManagerDep):
     """
         Return raw data from database.
     """
-    return await systemDBM.get_all()
+    return await dbm.systems.get_all()
 
 
 
 @router.get("/{id}", response_model=SystemResourceModel)
-async def get_system(id: uuid.UUID, systemDBM: SystemDBManagerDep):
-    system = await systemDBM.get(id)
+async def get_system(id: uuid.UUID, dbm: DBManagerDep):
+    system = await dbm.systems.get(id)
     if not system:
         raise HTTPException(status_code=404, detail="Система не найдена")
-    return await systemDBM.get_item_resource(system)
+    return await dbm.systems.get_item_resource(system)
 
 
 
 @router.post("/add", response_model=SystemDBModel, status_code=201)
-async def add_system(item: SystemCreateModel, systemDBM: SystemDBManagerDep):
-    return await systemDBM.create(item)
+async def add_system(item: SystemCreateModel, dbm: DBManagerDep):
+    return await dbm.systems.create(item)
 
 
-# TODO
-# @router.patch("/update", status_code=201)
-# async def update_system(item: SystemDBModel, systemDBM: SystemDBManagerDep):
-#     existing_item = await systemDBM.get(item.id)
-#     if not existing_item:
-#         raise HTTPException(status_code=404, detail="Элемент не найден")
-#     await systemDBM.update(existing_item, SystemDBModel)
+
+@router.patch("/update", response_model=SystemDBModel, status_code=201)
+async def update_system(item: SystemUpdateModel, dbm: DBManagerDep):
+    existing_item = await dbm.systems.get(item.id)
+    if not existing_item:
+        raise HTTPException(status_code=404, detail="Элемент не найден")
+    return await dbm.systems.update(existing_item, item)
 
 
 
 @router.delete("/{id}", status_code=200)
-async def delete_system(id: uuid.UUID, systemDBM: SystemDBManagerDep):
-    web_system_info = await systemDBM.get(id)
+async def delete_system(id: uuid.UUID, dbm: DBManagerDep):
+    web_system_info = await dbm.systems.get(id)
     if not web_system_info:
         raise HTTPException(status_code=404, detail="Элемент не найден")
-    await systemDBM.delete(id)
-
-
-
-# @router.post("/{system_id}/add_scenario", status_code=201)
-# async def add_scenario(system_id: uuid.UUID, item: ScenarioModel, cm: ConfigManager = Depends(get_config_manager)):
-#     await cm.scenarios.add_item(system_id, ScenarioModel.model_validate(item))
-
-
-
-@router.post("{system_id}/start_scenario/{scenario_id}", status_code=201)
-async def start_scenario(system_id: uuid.UUID, scenario_id: uuid.UUID, cm: ConfigManager = Depends(get_config_manager), swm: ScenarioWorkerManager = Depends(get_scenario_worker)):
-    scenario = await cm.scenarios.find_item_by_id(system_id, scenario_id)
-    if not scenario:
-        raise HTTPException(status_code=404, detail="Элемент не найден")
-    system = cm.systems.find_item_by_id(system_id)
-    if not system:
-        raise HTTPException(status_code=404, detail="Элемент не найден")
-    await swm.start_scenario(system.id, system.url, scenario)
-
-
-
-@router.post("{system_id}/stop_scenario/{scenario_id}", status_code=201)
-async def stop_scenario(system_id: uuid.UUID, scenario_id: uuid.UUID, cm: ConfigManager = Depends(get_config_manager), swm: ScenarioWorkerManager = Depends(get_scenario_worker)):
-    scenario = await cm.scenarios.find_item_by_id(system_id, scenario_id)
-    if not scenario:
-        raise HTTPException(status_code=404, detail="Элемент не найден")
-    await swm.stop_scenario(system_id, scenario)
-
-
-
-# @router.patch("/patch", status_code=201)
-# async def patch_system(item: SystemModel, cm: ConfigManager = Depends(get_config_manager)):
-#     existing_item = await cm.get_system_info_by_id(item.id)
-#     if not existing_item:
-#         raise HTTPException(status_code=404, detail="Элемент не найден")
-#     await cm.patch_system(item)
+    return await dbm.systems.delete(id)
 
 
 
