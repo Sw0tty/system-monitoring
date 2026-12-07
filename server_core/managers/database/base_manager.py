@@ -23,7 +23,7 @@ class BaseManager(Generic[ModelType]):
             Returns items.
         """
         if limit is not None:
-            statement = statement.limit(limit)
+            statement = select(self.model).limit(limit)
         else:
             statement = select(self.model)
         result = await self.session.exec(statement)
@@ -33,7 +33,8 @@ class BaseManager(Generic[ModelType]):
         """
             Creates new item.
         """
-        db_obj = self.model.model_validate(schema_in)
+        data = schema_in.model_dump(mode="json")
+        db_obj = self.model.model_validate(data)
         self.session.add(db_obj)
         await self.session.commit()
         await self.session.refresh(db_obj)

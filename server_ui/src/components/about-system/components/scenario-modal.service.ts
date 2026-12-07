@@ -2,13 +2,13 @@ import { inject, Injectable } from "@angular/core";
 import { NonNullableFormBuilder, Validators } from "@angular/forms";
 import { NzModalService } from "ng-zorro-antd/modal";
 import { Observable } from "rxjs";
-import { ScenaryModalComponent } from "./scenary-modal.component";
+import { ScenarioModalComponent } from "./scenario-modal.component";
 import { UniversalFormModalComponent } from "../../universal-form-modal/universal-form-modal.component";
 
 
 
 @Injectable({ providedIn: 'root' })
-export class ScenaryModalService {
+export class ScenarioModalService {
     private readonly modal = inject(NzModalService);
     private readonly fb = inject(NonNullableFormBuilder);
 
@@ -19,14 +19,7 @@ export class ScenaryModalService {
             name: ['', [Validators.required]],
             description: [null, []],
         });
-// class ScenarioModel(BaseListConfigModel):
-//     name: str
-//     system_id: UUID
-//     description: str | None = None
-//     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-//     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-//     is_active: bool = False
-//     steps: list[UUID] = []
+
         if (data) {
             form.patchValue(data);
         }
@@ -37,7 +30,7 @@ export class ScenaryModalService {
             nzFooter: null,
             nzData: {
                 form,
-                component: ScenaryModalComponent 
+                component: ScenarioModalComponent 
             }
         });
 

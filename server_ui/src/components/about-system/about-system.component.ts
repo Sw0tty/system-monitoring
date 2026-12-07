@@ -3,9 +3,10 @@ import { Component, inject, input, OnInit, signal } from "@angular/core";
 import { SHARED_UI } from "../../app/shared-ui";
 import { WebSystemsService } from "../../services/systems.service";
 import { IAction } from "../app-content-layout/app-content-layout.component";
-import { ScenaryModalService } from "./components/scenary-modal.service";
+import { ScenarioModalService } from "./components/scenario-modal.service";
 import { UUID } from "../../types/uuid.type";
 import { WebSystem } from "../../types/web-system.type";
+import { AppFlowComponent } from "../app-flow/app-flow.component";
 
 
 @Component({
@@ -13,7 +14,8 @@ import { WebSystem } from "../../types/web-system.type";
     templateUrl: './about-system.component.html',
     styleUrl: './about-system.component.scss',
     imports: [
-        SHARED_UI
+        SHARED_UI,
+        AppFlowComponent,
     ],
 })
 export class AboutSystemComponent implements OnInit {
@@ -21,7 +23,7 @@ export class AboutSystemComponent implements OnInit {
     public id = input.required<UUID>();
     protected isLoading = signal<boolean>(false);
     private systemService = inject(WebSystemsService);
-    private scenarioModalService = inject(ScenaryModalService);
+    private scenarioModalService = inject(ScenarioModalService);
     protected systemData: WebSystem | undefined = undefined;
 
     readonly headerActions: IAction[] = [

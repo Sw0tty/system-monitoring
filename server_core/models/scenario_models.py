@@ -4,6 +4,7 @@ from sqlalchemy import JSON
 from sqlmodel import SQLModel, Field
 from datetime import datetime, timezone
 
+from models.scenario_flow_models import ScenarioFlowModel
 from models.scenario_step_models import ScenarioStepModel
 from models.base_models import BaseListConfigModel, UUIDMixin, CreatedAtMixin, UpdatedAtMixin
 
@@ -37,6 +38,7 @@ class ScenarioCreateModel(SQLModel):
     is_active: bool = False
     cookie_id: UUID | None = None
     system_id: UUID
+    flow: ScenarioFlowModel = Field(default_factory=ScenarioFlowModel)
 
 
 class ScenarioUpdateModel(SQLModel):

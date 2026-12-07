@@ -20,7 +20,7 @@ async def get_scenarios(dbm: DBManagerDep):
 
 @router.get("/{id}", response_model=ScenarioDBModel)
 async def get_scenario(id: UUID, dbm: DBManagerDep):
-    item = await dbm.scenarios.get(id, id)
+    item = await dbm.scenarios.get(id)
     if not item:
         raise HTTPException(status_code=404, detail="Сценарий не найдена")
     return item
@@ -37,8 +37,8 @@ async def add_scenario(item: ScenarioCreateModel, dbm: DBManagerDep):
 
 
 @router.patch("/update", status_code=201)
-async def patch_scenario(item: ScenarioUpdateModel, system_id: UUID, dbm: DBManagerDep):
-    existing_item = await dbm.scenarios.get(system_id, item.id)
+async def patch_scenario(item: ScenarioUpdateModel, dbm: DBManagerDep):
+    existing_item = await dbm.scenarios.get(item.id)
     if not existing_item:
         raise HTTPException(status_code=404, detail="Элемент не найден")
     return await dbm.scenarios.update(existing_item, item)

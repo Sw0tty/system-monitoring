@@ -4,10 +4,11 @@ import { FormsModule, ReactiveFormsModule, ControlContainer, FormGroupDirective 
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { CdkTextareaAutosize } from '@angular/cdk/text-field';
 import { Component, TemplateRef, viewChild } from '@angular/core';
+import { AppFlowComponent } from '../../app-flow/app-flow.component';
 
 
 @Component({
-	selector: 'scenary-modal',
+	selector: 'scenario-modal',
 	imports: [
 		NzInputModule,
 		NzSelectModule,
@@ -15,14 +16,15 @@ import { Component, TemplateRef, viewChild } from '@angular/core';
 		ReactiveFormsModule,
 		FormsModule,
 		CdkTextareaAutosize,
+		AppFlowComponent,
 	],
 	viewProviders: [
 		{ provide: ControlContainer, useExisting: FormGroupDirective }
 	],
-	templateUrl: './scenary-modal.component.html',
-	styleUrl: './scenary-modal.component.scss',
+	templateUrl: './scenario-modal.component.html',
+	styleUrl: './scenario-modal.component.scss',
 })
-export class ScenaryModalComponent {
+export class ScenarioModalComponent {
 
 	readonly formFieldsTpl = viewChild.required<TemplateRef<any>>('formFields');
 

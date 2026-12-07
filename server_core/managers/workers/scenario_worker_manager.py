@@ -1,8 +1,8 @@
 import os
 import asyncio
 from uuid import UUID, uuid4
-from typing import TYPE_CHECKING
-from playwright.async_api import Browser, ViewportSize
+from typing import Any, TYPE_CHECKING
+from playwright.async_api import Page, Locator, Browser, ViewportSize, BrowserContext
 
 from resources.app_consts import APP_DATA_DIR_PATH
 
@@ -11,9 +11,10 @@ if TYPE_CHECKING:
     from commands.web_commands import WebCommands
     from models.system_models import SystemDBModel
     from models.scenario_models import ScenarioDBModel
-    from models.scenario_step_models import ScenarioStepModel
     from models.task_models import TaskModel
     from managers.configs.system_scenarios_config_manager import SystemScenariosConfigManager
+    from models.scenario_flow_models import ScenarioFlowModel, FlowNodeModel, FlowEdgeModel
+
 
 
 class ScenarioWorkerManager:
@@ -78,6 +79,8 @@ class ScenarioWorkerManager:
         else:
             context = await self.browser.new_context(viewport=viewport)
 
+        flow_model = ScenarioFlowModel.model_validate(scenario.flow)
+
         try:
             while True:
                 if page is None or page.is_closed() or iteration >= max_reloads:
@@ -89,14 +92,17 @@ class ScenarioWorkerManager:
                 try:
                     if iteration > 0:
                         await page.reload(wait_until="domcontentloaded")
-                    for step in scenario.steps:
-                        for task in step.tasks:
-                            await self.execute_web_command(page, context, task, base_args)
+
+                    await self._execute_flow(page, context, flow_model, base_args)
+
+                    # for step in scenario.steps:
+                    #     for task in step.tasks:
+                    #         await self.execute_web_command(page, context, task, base_args)
                     iteration += 1
-                    if not scenario.cookie_id:
-                        scenario.cookie_id = uuid4()
-                        await self.scenario_manager.put_item(UUID(base_args["system_uuid"]), scenario)
-                    await context.storage_state(path=f"{APP_DATA_DIR_PATH}/{base_args["system_uuid"]}/cookies/{scenario.cookie_id}.json")
+                    # if not scenario.cookie_id:
+                    #     scenario.cookie_id = uuid4()
+                    #     await self.scenario_manager.put_item(UUID(base_args["system_uuid"]), scenario)
+                    # await context.storage_state(path=f"{APP_DATA_DIR_PATH}/{base_args["system_uuid"]}/cookies/{scenario.cookie_id}.json")
                 except asyncio.CancelledError:
                     raise
                 except Exception as e:
@@ -113,15 +119,160 @@ class ScenarioWorkerManager:
             await context.close()
             self._active_tasks.pop(key, None)
 
-    async def execute_web_command(self, page, context, task: TaskModel, base_args: dict[str, str]):
+    async def execute_web_command(self, page: Page, context: BrowserContext, task: Any, base_args: dict[str, str], scope: Page | Locator | None = None):
         cmd = self.web_commands.get_command(task.action_code)
-        args = base_args
-        if task.action_args:
-            args = {**task.action_args, **base_args}
         if not cmd:
             raise ValueError(f"Неизвестная команда: {task.action_code}")
+
+        # Собираем аргументы, добавляя _scope (если команда умеет искать внутри элемента цикла)
+        args = {**task.action_args, **base_args, "_scope": scope or page}
         await cmd.func(page, context, args)
 
     # TODO
     async def execute_sys_command(self, command_id, args):
         pass
+
+    # -----------------------
+
+    async def _execute_flow(
+        self,
+        page: Page,
+        context: BrowserContext,
+        flow: ScenarioFlowModel,
+        base_args: dict[str, str],
+        max_steps: int = 500,
+    ):
+        """Индексирует граф и запускает цепочку от стартовой ноды."""
+        if not flow.nodes:
+            return
+
+        nodes_map = {node.id: node for node in flow.nodes}
+        edges_map = {
+            (edge.source, edge.sourceHandle): edge.target for edge in flow.edges
+        }
+
+        # Находим стартовую ноду - type == "start"
+        start_node = next((n for n in flow.nodes if n.type == "start"), None)
+        # if not start_node:
+        #     targets = {edge.target for edge in flow.edges}
+        #     start_node = next((n for n in flow.nodes if n.id not in targets), None)
+
+        if not start_node:
+            return
+
+        await self._execute_chain(
+            start_node_id=start_node.id,
+            page=page,
+            context=context,
+            scope=page,
+            nodes_map=nodes_map,
+            edges_map=edges_map,
+            base_args=base_args,
+            steps_counter=[0],
+            max_steps=max_steps,
+        )
+
+    async def _execute_chain(
+        self,
+        start_node_id: str | None,
+        page: Page,
+        context: BrowserContext,
+        scope: Page | Locator,
+        nodes_map: dict[str, FlowNodeModel],
+        edges_map: dict[tuple[str, str], str],
+        base_args: dict[str, str],
+        steps_counter: list[int],
+        max_steps: int,
+    ):
+        """Идет по стрелкам от узла к узлу до конца текущей ветки."""
+        current_id = start_node_id
+
+        while current_id:
+            steps_counter[0] += 1
+            if steps_counter[0] > max_steps:
+                raise RuntimeError("Превышен лимит шагов (возможно, граф зациклен)")
+
+            node = nodes_map.get(current_id)
+            if not node:
+                break
+
+            next_handle = await self._execute_node(
+                node, page, context, scope, nodes_map, edges_map, base_args, steps_counter, max_steps
+            )
+            current_id = edges_map.get((node.id, next_handle))
+
+    async def _execute_node(
+        self,
+        node: FlowNodeModel,
+        page: Page,
+        context: BrowserContext,
+        scope: Page | Locator,
+        nodes_map: dict[str, FlowNodeModel],
+        edges_map: dict[tuple[str, str], str],
+        base_args: dict[str, str],
+        steps_counter: list[int],
+        max_steps: int,
+    ) -> str:
+        """Выполняет конкретную ноду и возвращает имя выходного порта (sourceHandle)."""
+
+        if node.type == "start":
+            return "default"
+
+        elif node.type == "linear":
+            # В node.data["tasks"] лежит список задач/экшенов этой ноды
+            tasks = node.data.get("tasks", []) # : list[TaskModel]
+            for task in tasks:
+                await self.execute_web_command(page, context, task, base_args, scope)
+            return "default"
+
+        elif node.type == "condition":
+            is_passed = await self._check_node_condition(node.data, scope)
+            return "true" if is_passed else "false"
+
+        elif node.type == "loop":
+            items_selector = node.data.get("items_selector")
+            body_start_id = edges_map.get((node.id, "loop_body"))
+
+            if items_selector and body_start_id:
+                items = scope.locator(items_selector)
+                max_iter = node.data.get("max_iterations", 50)
+                count = min(await items.count(), max_iter)
+
+                for i in range(count):
+                    current_item = items.nth(i)
+                    # Прогоняем всю ветку "loop_body" строго внутри текущего элемента!
+                    await self._execute_chain(
+                        start_node_id=body_start_id,
+                        page=page,
+                        context=context,
+                        scope=current_item,
+                        nodes_map=nodes_map,
+                        edges_map=edges_map,
+                        base_args=base_args,
+                        steps_counter=steps_counter,
+                        max_steps=max_steps,
+                    )
+
+            return "loop_done"
+
+        return "default"
+
+    async def _check_node_condition(self, data: dict[str, Any], scope: Page | Locator) -> bool:
+        """Проверяет условие для ноды типа condition."""
+        selector = data.get("selector")
+        if not selector:
+            return False
+
+        loc = scope.locator(selector)
+        operator = data.get("operator", "visible")
+
+        if operator == "exists":
+            return await loc.count() > 0
+        elif operator == "visible":
+            return await loc.first.is_visible()
+        elif operator == "text_contains":
+            if await loc.count() == 0:
+                return False
+            text = await loc.first.inner_text()
+            return str(data.get("expected_value", "")) in text
+        return False
