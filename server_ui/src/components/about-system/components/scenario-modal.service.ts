@@ -1,10 +1,9 @@
-import { inject, Injectable } from "@angular/core";
+import { inject, Injectable, signal } from "@angular/core";
 import { NonNullableFormBuilder, Validators } from "@angular/forms";
 import { NzModalService } from "ng-zorro-antd/modal";
-import { Observable } from "rxjs";
+import { Observable, take } from "rxjs";
 import { ScenarioModalComponent } from "./scenario-modal.component";
 import { UniversalFormModalComponent } from "../../universal-form-modal/universal-form-modal.component";
-
 
 
 @Injectable({ providedIn: 'root' })
@@ -24,14 +23,21 @@ export class ScenarioModalService {
             form.patchValue(data);
         }
 
+        const isModalReady = signal<boolean>(false);
         const modalRef = this.modal.create({
             nzTitle: data ? 'Редактирование' : 'Создание',
             nzContent: UniversalFormModalComponent,
             nzFooter: null,
+            nzWrapClassName: 'wide-modal',
             nzData: {
                 form,
-                component: ScenarioModalComponent 
+                component: ScenarioModalComponent,
+                isModalReady
             }
+        });
+
+        modalRef.afterOpen.pipe(take(1)).subscribe(() => {
+            isModalReady.set(true);
         });
 
         return modalRef.afterClose;

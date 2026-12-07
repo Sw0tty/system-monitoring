@@ -182,3 +182,14 @@ f-flow,
     fill: #2563eb;
   }
 }
+
+.flow-wrapper {
+  position: relative;
+}
+
+.floating-btn {
+  position: absolute;
+  z-index: 10;
+  right: 10px;
+  bottom: 10px;
+}
