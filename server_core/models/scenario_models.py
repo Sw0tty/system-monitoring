@@ -22,7 +22,7 @@ class ScenarioModel(BaseListConfigModel):
 
 
 class ScenarioDBModel(SQLModel, UUIDMixin, CreatedAtMixin, UpdatedAtMixin, table=True):
-    __tablename__ = "scenarios"
+    __tablename__ = "scenarios"  # type: ignore[assignment]
 
     name: str
     description: str | None = None

@@ -17,7 +17,7 @@ class SystemModel(BaseListConfigModel):
 
 
 class SystemDBModel(SQLModel, UUIDMixin, CreatedAtMixin, UpdatedAtMixin, table=True):
-    __tablename__ = "systems"
+    __tablename__ = "systems"  # type: ignore[assignment]
 
     name: str
     description: str | None = None

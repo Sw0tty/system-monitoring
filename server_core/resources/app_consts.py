@@ -10,9 +10,10 @@ SYSTEMS_CONFIGS_DIR_PATH = Path(
     os.getenv("SYSTEMS_CONFIGS_DIR_PATH", "systems_configs")
 )
 
-APP_DATA_DIR_PATH = Path(
-    os.getenv("APP_DATA_DIR_PATH", "./app_data")
-)
+APP_DATA_DIR_PATH = os.getenv("APP_DATA_DIR_PATH")
+if (not APP_DATA_DIR_PATH):
+    APP_DATA_DIR_PATH = Path("./app_data")
+    os.mkdir(APP_DATA_DIR_PATH)
 
 # SYSTEM_CONFIG_DIR_PATH = os.getenv("SYSTEMS_CONFIGS_DIR_PATH")
 # if (not SYSTEMS_CONFIGS_DIR_PATH):

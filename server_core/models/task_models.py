@@ -18,7 +18,7 @@ class TaskModel(BaseListConfigModel):
 
 
 class TaskDBModel(SQLModel, UUIDMixin, CreatedAtMixin, UpdatedAtMixin, table=True):
-    __tablename__ = "tasks"
+    __tablename__ = "tasks"  # type: ignore[assignment]
 
     name: str
     description: str | None = None
