@@ -43,6 +43,7 @@ export class WebSystemsService extends BaseApiService<WebSystem> {
         return await this.httpService.post<any>(`${this.endpoint}/stop`, { id: id });
     }
 
+    // TODO: add scenario route
     public async addScenario(data: any, system_id: UUID) {
         return await this.httpService.post<any>(`${this.endpoint}/${system_id}/add_scenario`, data);
     }

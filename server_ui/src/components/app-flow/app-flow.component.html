@@ -1,6 +1,16 @@
 <div class="flow-wrapper">
+  <div class="palette-panel">
+    <div fExternalItem [fExternalItemId]="'linear-action-' + instanceId" [fData]="{ type: 'linear', title: 'Действие' }" class="palette-item">
+      Действие
+    </div>
+    <div fExternalItem [fExternalItemId]="'condition-action-' + instanceId" [fData]="{ type: 'condition', title: 'Условие' }" class="palette-item">
+      Условие
+    </div>
+  </div>
   <f-flow
     fDraggable
+    [fFlowId]="'flow-' + instanceId"
+    (fCreateNode)="onCreateNode($event)"
     (fDragStarted)="onDragStarted($event)"
     (fDragEnded)="onDragEnded()"
     (fCreateConnection)="onCreateConnection($event)"
@@ -17,9 +27,7 @@
     @if (renderingReady()) {
       <f-canvas fZoom>
         <f-connection-for-create fBehavior="floating" fType="bezier">
-          <svg viewBox="0 0 10 10" fMarker [type]="eMarkerType.END" [height]="10" [width]="10" [refX]="5" [refY]="5">
-            <circle cx="5" cy="5" r="3" />
-          </svg>
+          <f-connection-marker-arrow />
         </f-connection-for-create>
 
         @for (conn of connections(); track conn.id) {
@@ -28,44 +36,42 @@
             [fConnectionId]="conn.id"
             [fSourceId]="conn.source"
             [fTargetId]="conn.target"
-            [fReassignableStart]="true">
-            
-            <!-- <svg
-              viewBox="0 0 10 10"
-              fMarker
-              [type]="eMarkerType.END"
-              [height]="6"
-              [width]="6"
-              [refX]="8"
-              [refY]="5">
-              <path d="M 0 0 L 10 5 L 0 10 z" />
-            </svg>
-
-            <svg
-              viewBox="0 0 10 10"
-              fMarker
-              [type]="eMarkerType.SELECTED_END"
-              [height]="6"
-              [width]="6"
-              [refX]="8"
-              [refY]="5">
-              <path d="M 0 0 L 10 5 L 0 10 z" />
-            </svg> -->
+            [fReassignableStart]="true"
+          >
+            <f-connection-marker-arrow />
           </f-connection>
         }
-
-        @for (node of nodes(); track node.id) {
-          <div fNode [fNodePosition]="node.position">
-            <span fConnector fConnectorId="in-{{node.id}}" fConnectorType="target" class="port port-left"></span>
-            <div class="f-drag-handle">{{ node.title }}</div>
-            <span fConnector fConnectorId="out-{{node.id}}" fConnectorType="source" class="port port-right"></span>
-          </div>
-        }
-        
+        <ng-container ngProjectAs="[fNodes]">
+          @for (node of nodes(); track node.id) {
+            @if (node.type === 'start') {
+              <div fNode [fNodeId]="node.id" [fNodePosition]="node.position">
+                <div class="f-drag-handle">{{ node.title }}</div>
+                <span fConnector fConnectorId="out-{{node.id}}" fConnectorType="source" class="port port-bottom"></span>
+              </div>
+            } @else if (node.type === 'condition') {
+              <div fNode [fNodeId]="node.id" [fNodePosition]="node.position">
+                <span fConnector fConnectorId="in-{{node.id}}" fConnectorType="target" class="port port-top"></span>
+                <div class="f-drag-handle">{{ node.title }}</div>
+                <span fConnector fConnectorId="out-{{node.id}}" fConnectorType="source" class="port port-bottom"></span>
+              </div>
+            } @else {
+              <div fNode [fNodeId]="node.id" [fNodePosition]="node.position">
+                <span fConnector fConnectorId="in-{{node.id}}" fConnectorType="target" class="port port-left"></span>
+                <div class="f-drag-handle">{{ node.title }}</div>
+                <span fConnector fConnectorId="out-{{node.id}}" fConnectorType="source" class="port port-right"></span>
+              </div>
+            }
+          }
+        </ng-container>
       </f-canvas>
     }
   </f-flow>
   @if (isDraggingItem()) {
-    <div class="floating-btn">Delete</div>
+    <div
+      class="floating-btn trashcan"
+      [class.active]="isOverTrash()"
+      (pointerenter)="isOverTrash.set(true)"
+      (pointerleave)="isOverTrash.set(false)"
+    ><nz-icon nzType="delete" /></div>
   }
 </div>

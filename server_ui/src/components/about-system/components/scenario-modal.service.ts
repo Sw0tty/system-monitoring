@@ -4,6 +4,7 @@ import { NzModalService } from "ng-zorro-antd/modal";
 import { Observable, take } from "rxjs";
 import { ScenarioModalComponent } from "./scenario-modal.component";
 import { UniversalFormModalComponent } from "../../universal-form-modal/universal-form-modal.component";
+import { Flow } from "../../../types/flow.type";
 
 
 @Injectable({ providedIn: 'root' })
@@ -17,6 +18,7 @@ export class ScenarioModalService {
             system_id: [requiredData.system_id, [Validators.required]],
             name: ['', [Validators.required]],
             description: [null, []],
+            flow: [{ nodes: [], edges: [] } as Flow, []],
         });
 
         if (data) {

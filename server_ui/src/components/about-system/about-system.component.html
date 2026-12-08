@@ -1,7 +1,6 @@
 <ng-template #body>
   <div>About System</div>
   <div>Scenarios: {{ systemData?.scenarios?.length }}</div>
-  <app-flow />
 </ng-template>
 
 <app-content-layout [title]="'About system'" [backRoute]="['systems/']" [body]="body" [headerActions]="!isLoading() ? headerActions : []" />

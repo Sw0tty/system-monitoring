@@ -4,7 +4,6 @@ import { SHARED_UI } from "../../app/shared-ui";
 import { NzFlexModule } from "ng-zorro-antd/flex";
 import { TasksService } from "../../services/tasks.service";
 import { IAction } from "../app-content-layout/app-content-layout.component";
-import { AddTaskModalComponent } from "../add-task-modal/add-task-modal.component";
 import { TaskModalService } from "../add-task-modal/add-task-modal.service";
 import { TaskCardComponent } from "./components/task-card/task-card.component";
 
@@ -16,7 +15,6 @@ import { TaskCardComponent } from "./components/task-card/task-card.component";
     imports: [
         SHARED_UI,
         NzFlexModule,
-        AddTaskModalComponent,
         TaskCardComponent,
     ],
 })
