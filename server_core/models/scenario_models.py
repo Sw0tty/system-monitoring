@@ -51,5 +51,11 @@ class ScenarioUpdateModel(SQLModel):
 
 
 class ScenarioResourceModel(ScenarioCreateModel):
+    id: UUID
+    name: str
+    description: str | None = None
+    is_active: bool = False
+    cookie_id: UUID | None = None
+    system_id: UUID
     created_at: datetime
     updated_at: datetime

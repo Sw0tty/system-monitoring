@@ -1,6 +1,5 @@
-import { Directive, Injectable, inject, input } from '@angular/core';
+import { Directive, inject } from '@angular/core';
 import { HttpService } from './http.service';
-import { WebSystem, WebSystemNew } from '../types/web-system.type';
 import { UUID } from '../types/uuid.type';
 
 
@@ -40,7 +39,7 @@ export abstract class BaseApiService<T> {
         return;
     }
 
-    public async addItem(data: WebSystemNew) {
+    public async addItem(data: any) {
         return await this.httpService.post<any>(`${this.endpoint}/add`, data);
     }
 

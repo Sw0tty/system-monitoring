@@ -5,7 +5,7 @@ export type Flow = {
 
 export type FlowNode = {
     id: string;
-    title: string;
+    name: string;
     position: {
         x: number,
         y: number,

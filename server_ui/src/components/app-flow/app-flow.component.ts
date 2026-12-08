@@ -5,12 +5,6 @@ import { Flow, FlowEdge, FlowNode } from '../../types/flow.type';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 
-interface IConnection {
-    id: string;
-    source: string;
-    target: string;
-}
-
 @Component({
     selector: 'app-flow',
     standalone: true,
@@ -29,7 +23,7 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
 
     private bodyObserver?: MutationObserver;
     public readonly instanceId = crypto.randomUUID();
-    private startNodeTemplate: FlowNode = { id: 'start-node', type: 'start', title: 'START', position: { x: 0, y: 0 } };
+    private startNodeTemplate: FlowNode = { id: 'start-node', type: 'start', name: 'START', position: { x: 0, y: 0 } };
     public renderingReady = input<boolean>(true);
 
     public isDraggingItem = signal<boolean>(false);
@@ -110,7 +104,6 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
         this.nodes.set(initialNodes);
         this.connections.set(initialEdges);
 
-        // Если в форму пришло null (создание новой записи), сразу записываем в неё дефолтный граф
         if (!value?.nodes?.length) {
             queueMicrotask(() => this.onChange({ nodes: initialNodes, edges: initialEdges }));
         }
@@ -148,10 +141,9 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
     }
 
     public onCreateNode(event: FCreateNodeEvent): void {
-        console.log(this.instanceId, 999999);
         const newNode: FlowNode = {
             id: `node-${Date.now()}`,
-            title: event.data?.title ?? 'Новый блок',
+            name: event.data?.title ?? 'Новый блок',
             type: event.data.type,
             position: {
                 x: event.externalItemRect.x,

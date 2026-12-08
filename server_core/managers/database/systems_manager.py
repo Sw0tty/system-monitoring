@@ -9,7 +9,7 @@ from models.system_models import SystemDBModel, SystemResourceModel
 
 
 
-class SystemDBManager(BaseManager[SystemDBModel]):
+class SystemDBManager(BaseManager[SystemDBModel, SystemResourceModel]):
     def __init__(self, session: AsyncSession):
         super().__init__(SystemDBModel, session)
 
@@ -29,16 +29,9 @@ class SystemDBManager(BaseManager[SystemDBModel]):
             shutil.rmtree(system_dir)
         return response
 
-    async def get_item_resource(self, system: SystemDBModel) -> SystemResourceModel:
+    async def get_item_resource(self, item: SystemDBModel, dbm) -> SystemResourceModel:
         return SystemResourceModel(
-            **system.model_dump(),
-            some="Some test data"
-            # scenarios=(await config_manager.scenarios.get_items(system.id))
+            **item.model_dump(),
+            scenarios=(await dbm.scenarios.get_items_resources(await dbm.scenarios.get_all_where_equal("system_id", item.id), dbm))
         )
-    
-    async def get_items_resources(self) -> list[SystemResourceModel]: # , **kwargs
-        result: list[SystemResourceModel] = []
-        for system in (await self.get_all()):
-            result.append(await self.get_item_resource(system))
-        return result
     

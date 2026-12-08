@@ -1,9 +1,9 @@
 <div class="flow-wrapper">
   <div class="palette-panel">
-    <div fExternalItem [fExternalItemId]="'linear-action-' + instanceId" [fData]="{ type: 'linear', title: 'Действие' }" class="palette-item">
+    <div fExternalItem [fExternalItemId]="'linear-action-' + instanceId" [fData]="{ type: 'linear', name: 'Действие' }" class="palette-item">
       Действие
     </div>
-    <div fExternalItem [fExternalItemId]="'condition-action-' + instanceId" [fData]="{ type: 'condition', title: 'Условие' }" class="palette-item">
+    <div fExternalItem [fExternalItemId]="'condition-action-' + instanceId" [fData]="{ type: 'condition', name: 'Условие' }" class="palette-item">
       Условие
     </div>
   </div>
@@ -45,19 +45,19 @@
           @for (node of nodes(); track node.id) {
             @if (node.type === 'start') {
               <div fNode [fNodeId]="node.id" [fNodePosition]="node.position">
-                <div class="f-drag-handle">{{ node.title }}</div>
+                <div class="f-drag-handle">{{ node.name }}</div>
                 <span fConnector fConnectorId="out-{{node.id}}" fConnectorType="source" class="port port-bottom"></span>
               </div>
             } @else if (node.type === 'condition') {
               <div fNode [fNodeId]="node.id" [fNodePosition]="node.position">
                 <span fConnector fConnectorId="in-{{node.id}}" fConnectorType="target" class="port port-top"></span>
-                <div class="f-drag-handle">{{ node.title }}</div>
+                <div class="f-drag-handle">{{ node.name }}</div>
                 <span fConnector fConnectorId="out-{{node.id}}" fConnectorType="source" class="port port-bottom"></span>
               </div>
             } @else {
               <div fNode [fNodeId]="node.id" [fNodePosition]="node.position">
                 <span fConnector fConnectorId="in-{{node.id}}" fConnectorType="target" class="port port-left"></span>
-                <div class="f-drag-handle">{{ node.title }}</div>
+                <div class="f-drag-handle">{{ node.name }}</div>
                 <span fConnector fConnectorId="out-{{node.id}}" fConnectorType="source" class="port port-right"></span>
               </div>
             }

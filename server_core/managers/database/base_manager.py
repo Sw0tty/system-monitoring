@@ -1,13 +1,16 @@
 from uuid import UUID
+from abc import ABC, abstractmethod
 from sqlmodel import SQLModel, select
 from sqlmodel.ext.asyncio.session import AsyncSession
-from typing import Any, Generic, TypeVar, Type, Sequence
+from typing import Any, TYPE_CHECKING, Type, Sequence
+
+
+if TYPE_CHECKING:
+    from dependencies import DBManagerDep
 
 
 
-ModelType = TypeVar("ModelType", bound=SQLModel)
-
-class BaseManager(Generic[ModelType]):
+class BaseManager[ModelType: SQLModel, ResourceModelType](ABC):
     def __init__(self, model: Type[ModelType], session: AsyncSession):
         self.model = model
         self.session = session
@@ -18,6 +21,42 @@ class BaseManager(Generic[ModelType]):
         """
         return await self.session.get(self.model, item_id)
 
+    @abstractmethod
+    async def get_item_resource(self, item: ModelType, dbm: DBManagerDep) -> ResourceModelType:
+        """
+            Override this method.
+        """
+        raise NotImplementedError
+
+    async def get_items_resources(self, items: Sequence[ModelType], dbm: DBManagerDep) -> list[ResourceModelType]:
+        """
+            Returns items as resources.
+        """
+        result: list[ResourceModelType] = []
+        for item in items:
+            result.append(await self.get_item_resource(item, dbm))
+        return result
+
+    async def get_resources(self, dbm: DBManagerDep) -> list[ResourceModelType]:
+        """
+            Returns item and repairs in resources.
+        """
+        result: list[ResourceModelType] = []
+        for item in (await self.get_all()):
+            result.append(await self.get_item_resource(item, dbm))
+        return result
+    
+    async def get_all_where_equal(self, column: str, value: Any) -> Sequence[ModelType]:
+        """
+            Returns items by equal statement.
+        """
+        if not hasattr(self.model, column):
+            raise ValueError(f"Model {self.model.__name__} has no column '{column}'")
+        model_column = getattr(self.model, column)
+        statement = select(self.model).where(model_column == value)
+        result = await self.session.exec(statement)
+        return result.all()
+    
     async def get_all(self, limit: int | None = None) -> Sequence[ModelType]:
         """
             Returns items.

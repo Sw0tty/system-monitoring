@@ -7,6 +7,7 @@ import { ScenarioModalService } from "./components/scenario-modal.service";
 import { UUID } from "../../types/uuid.type";
 import { WebSystem } from "../../types/web-system.type";
 import { AppFlowComponent } from "../app-flow/app-flow.component";
+import { ScenariosService } from "../../services/scenarios.service";
 
 
 @Component({
@@ -23,6 +24,7 @@ export class AboutSystemComponent implements OnInit {
     public id = input.required<UUID>();
     protected isLoading = signal<boolean>(false);
     private systemService = inject(WebSystemsService);
+    private scenarioService = inject(ScenariosService);
     private scenarioModalService = inject(ScenarioModalService);
     protected systemData: WebSystem | undefined = undefined;
 
@@ -51,9 +53,10 @@ export class AboutSystemComponent implements OnInit {
             filter(result => !!result)
         )
         .subscribe(formData => {
-            this.systemService.addScenario(formData, this.systemData!.id).then(() => {
+            console.log(formData)
+            this.scenarioService.addItem(formData).then(() => {
                 this.loadSystemData()
-            })
+            });
         });
     }
 

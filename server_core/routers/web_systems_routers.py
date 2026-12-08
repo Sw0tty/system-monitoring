@@ -17,7 +17,7 @@ async def get_systems(dbm: DBManagerDep):
     """
         Return resources data.
     """
-    return await dbm.systems.get_items_resources()
+    return await dbm.systems.get_resources(dbm)
 
 
 
@@ -35,7 +35,7 @@ async def get_system(id: uuid.UUID, dbm: DBManagerDep):
     system = await dbm.systems.get(id)
     if not system:
         raise HTTPException(status_code=404, detail="Система не найдена")
-    return await dbm.systems.get_item_resource(system)
+    return await dbm.systems.get_item_resource(system, dbm)
 
 
 

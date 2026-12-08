@@ -3,7 +3,7 @@ from sqlmodel import SQLModel, Field
 from datetime import datetime, timezone
 
 from models.base_models import BaseListConfigModel, UUIDMixin, CreatedAtMixin, UpdatedAtMixin
-
+from models.scenario_models import ScenarioResourceModel
 
 
 class SystemModel(BaseListConfigModel):
@@ -39,6 +39,6 @@ class SystemUpdateModel(SQLModel):
 
 class SystemResourceModel(SystemCreateModel):
     id: UUID
-    some: str
     created_at: datetime
     updated_at: datetime
+    scenarios: list[ScenarioResourceModel]
