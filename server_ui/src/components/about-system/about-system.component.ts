@@ -9,6 +9,8 @@ import { WebSystem } from "../../types/web-system.type";
 import { ScenariosService } from "../../services/scenarios.service";
 import { ScenarioCardComponent } from "./components/scenario-card/scenario-card.component";
 import { NzFlexModule } from "ng-zorro-antd/flex";
+import { NzModalService } from "ng-zorro-antd/modal";
+import { Scenario } from "../../types/scenario.type";
 
 
 @Component({
@@ -25,6 +27,7 @@ export class AboutSystemComponent implements OnInit {
     
     public id = input.required<UUID>();
     protected isLoading = signal<boolean>(false);
+    private readonly modal = inject(NzModalService);
     private systemService = inject(WebSystemsService);
     private scenarioService = inject(ScenariosService);
     private scenarioModalService = inject(ScenarioModalService);
@@ -72,6 +75,30 @@ export class AboutSystemComponent implements OnInit {
                 this.loadSystemData()
             });
         });
+    }
+
+    public onDeleteScenarioHandler(scenario: Scenario): void {
+        if (scenario.is_active) {
+            this.modal.info({
+                nzTitle: "Scenario is running. If you want to delete this scenario, firstly stop it and try again."
+            })
+        } else {
+            this.modal.confirm({
+                nzTitle: "Are your really want to delete this scenario?",
+                nzOnOk: () => {
+                    this.scenarioService.deleteItem(scenario.id).then(async () => await this.loadSystemData())
+                },
+                nzOnCancel: () => {}
+            })
+        }
+    }
+
+    public onStartScenarioHandler(scenario: Scenario): void {
+        if (scenario.is_active) {
+            this.scenarioService.stop(scenario.id).then(async () => await this.loadSystemData());
+        } else {
+            this.scenarioService.start(scenario.id).then(async () => await this.loadSystemData());
+        }
     }
 
 }

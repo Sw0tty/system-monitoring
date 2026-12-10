@@ -1,10 +1,12 @@
-<nz-card nzTitle="{{ data()?.name }}" [nzExtra]="extraTemplate">
-    <activity-status [isActive]="data()?.is_active" />
-    <div>{{ data()?.name }}</div>
-    <div>
-        <nz-icon nzType="edit" nzTheme="outline" (click)="onEditHandler()" />
-    </div>
+<nz-card>
+  <div class="card-title">
+    <div>{{ name() }}</div>
+    <activity-status [isActive]="isActive()" />
+  </div>
+  <div class="custom-hr"></div>
+  <div class="actions-container">
+    <nz-icon nzType="play-circle" nzTheme="outline" (click)="onStart.emit()" />
+    <nz-icon nzType="edit" nzTheme="outline" (click)="onEdit.emit()" />
+    <nz-icon nzType="delete" nzTheme="outline" class="delete-action" (click)="onDelete.emit()" />
+  </div>
 </nz-card>
-<ng-template #extraTemplate>
-    <nz-icon nzType="edit" nzTheme="outline" (click)="onEditHandler()" />
-</ng-template>

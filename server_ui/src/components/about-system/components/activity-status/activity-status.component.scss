@@ -4,7 +4,6 @@
     border-radius: 50%;
     background: #ffffff;
     border: 2px solid #64748b;
-    cursor: crosshair;
     z-index: 2;
     transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
 }
@@ -12,11 +11,11 @@
 .active {
     border-color: #10b981;
     background: #d1fae5;
-    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.25);
+    box-shadow: 0 0 4px 3px rgb(16 185 129 / 44%);
 }
 
 .not-active {
-    border-color: #f22e2b;
+    border-color: #ff5d5a;
     background: #fca7a7;
-    box-shadow: 0 0 0 4px rgb(198 12 12 / 33%);
+    box-shadow: 0 0 4px 3px rgba(198, 12, 12, 0.33);
 }

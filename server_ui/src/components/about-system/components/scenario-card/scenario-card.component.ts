@@ -2,6 +2,7 @@ import { Component, input, output } from "@angular/core";
 import { NzCardModule } from "ng-zorro-antd/card";
 import { NzIconModule } from "ng-zorro-antd/icon";
 import { ActivityStatusComponent } from "../activity-status/activity-status.component";
+import { Scenario } from "../../../../types/scenario.type";
 
 
 @Component({
@@ -16,11 +17,10 @@ import { ActivityStatusComponent } from "../activity-status/activity-status.comp
 })
 export class ScenarioCardComponent {
 
-    public data = input<any>();
+    public name = input.required<string>();
+    public isActive = input.required<boolean>();
+    public onStart = output<void>();
     public onEdit = output<void>();
-
-    public onEditHandler() {
-        this.onEdit.emit(this.data());
-    }
+    public onDelete = output<void>();
 
 }

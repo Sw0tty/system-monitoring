@@ -1,10 +1,12 @@
 import os
 import asyncio
-from uuid import UUID, uuid4
+from uuid import UUID
 from typing import Any, TYPE_CHECKING
+from collections.abc import Callable, Coroutine
 from playwright.async_api import Page, Locator, Browser, ViewportSize, BrowserContext
 
 from resources.app_consts import APP_DATA_DIR_PATH
+from models.scenario_flow_models import ScenarioFlowModel, FlowNodeModel, FlowEdgeModel
 
 
 if TYPE_CHECKING:
@@ -13,7 +15,6 @@ if TYPE_CHECKING:
     from models.scenario_models import ScenarioDBModel
     from models.task_models import TaskModel
     from managers.configs.system_scenarios_config_manager import SystemScenariosConfigManager
-    from models.scenario_flow_models import ScenarioFlowModel, FlowNodeModel, FlowEdgeModel
 
 
 
@@ -35,7 +36,17 @@ class ScenarioWorkerManager:
             return True
         return False
 
-    async def start_scenario(self, system: SystemDBModel, scenario: ScenarioDBModel):
+    def _on_task_done(self, key: tuple[str, str], t: asyncio.Task, done_callback: Callable[[], Coroutine[Any, Any, None]]):
+        self._active_tasks.pop(key, None)
+        if t.cancelled():
+            print(f"[{key}] Задача отменена.")
+        elif exc := t.exception():
+            print(f"[{key}] Задача упала с ошибкой: {exc!r}")
+        else:
+            print(f"[{key}] Задача завершилась штатно.")
+        asyncio.create_task(done_callback())
+
+    async def start_scenario(self, system: SystemDBModel, scenario: ScenarioDBModel, done_callback: Callable[[], Coroutine[Any, Any, None]]):
         key = self._get_scenario_key(system.id, scenario.id)
 
         base_args = {
@@ -44,6 +55,7 @@ class ScenarioWorkerManager:
         }
         task = asyncio.create_task(self._run_infinite_loop(key, base_args, scenario))
         self._active_tasks[key] = task
+        task.add_done_callback(lambda t: self._on_task_done(key, t, done_callback))
 
     async def stop_scenario(self, system: SystemDBModel, scenario: ScenarioDBModel):
         key = self._get_scenario_key(system.id, scenario.id)
@@ -151,7 +163,6 @@ class ScenarioWorkerManager:
             (edge.source, edge.sourceHandle): edge.target for edge in flow.edges
         }
 
-        # Находим стартовую ноду - type == "start"
         start_node = next((n for n in flow.nodes if n.type == "start"), None)
         # if not start_node:
         #     targets = {edge.target for edge in flow.edges}

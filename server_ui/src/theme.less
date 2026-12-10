@@ -5,5 +5,18 @@
 // Override less variables to here
 // View all variables: https://github.com/NG-ZORRO/ng-zorro-antd/blob/master/components/style/themes/default.less
 
-// @primary-color: #1890ff;
+@primary-color: #1890ff;
 @font-size-base: 12px;
+
+:root {
+    --primary-color: @primary-color;
+    --primary-font-size: @font-size-base;
+    --title-font-size: 16px;
+    --border-color: #d8d8d8;
+    --white-color: #ffffff;
+    --danger-color: #c71717;
+}
+
+nz-card.ant-card.ant-card-bordered {
+    border-color: var(--border-color);
+}

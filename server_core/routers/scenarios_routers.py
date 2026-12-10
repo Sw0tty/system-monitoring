@@ -1,7 +1,8 @@
 from uuid import UUID
+from contextlib import asynccontextmanager
 from fastapi import APIRouter, HTTPException
 
-from dependencies import DBManagerDep, ScenarioWorkerManagerDep
+from dependencies import get_session, DBManagerDep, DBManager, ScenarioWorkerManagerDep
 from models.scenario_models import ScenarioDBModel, ScenarioCreateModel, ScenarioUpdateModel
 
 
@@ -36,7 +37,7 @@ async def add_scenario(item: ScenarioCreateModel, dbm: DBManagerDep):
 
 
 
-@router.patch("/update", status_code=201)
+@router.patch("/update", status_code=200)
 async def patch_scenario(item: ScenarioUpdateModel, dbm: DBManagerDep):
     existing_item = await dbm.scenarios.get(item.id)
     if not existing_item:
@@ -65,7 +66,15 @@ async def start_scenario(id: UUID, swm: ScenarioWorkerManagerDep, dbm: DBManager
     if scenario.is_active or swm.check_active_scenario(system.id, scenario.id):
         raise HTTPException(status_code=400, detail="Сценарий уже запущен")
     scenario = await dbm.scenarios.update(scenario, { "is_active": True })
-    await swm.start_scenario(system, scenario)
+    
+    async def deactivate_scenario():
+        async with asynccontextmanager(get_session)() as session:
+            dbm = DBManager(session)
+            fresh_scenario = await dbm.scenarios.get(id)
+            if fresh_scenario:
+                await dbm.scenarios.update(fresh_scenario, {"is_active": False})
+
+    await swm.start_scenario(system.model_copy(), scenario.model_copy(), deactivate_scenario)
 
 
 

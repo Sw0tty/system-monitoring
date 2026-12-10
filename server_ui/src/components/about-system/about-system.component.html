@@ -7,7 +7,13 @@
     <div class="page-title">Scenarios</div>
     <div nz-flex nzGap="middle" nzWrap="wrap" class="cards-wrapper" >
       @for (scenario of systemData?.scenarios; track scenario.id) {
-        <scenario-card [data]="scenario" (onEdit)="onEditScenarioCardHandler($event)" />
+        <scenario-card
+          [name]="scenario.name"
+          [isActive]="scenario.is_active"
+          (onStart)="onStartScenarioHandler(scenario)"
+          (onEdit)="onEditScenarioCardHandler(scenario)"
+          (onDelete)="onDeleteScenarioHandler(scenario)"
+        />
       }
     </div>
   </div>
