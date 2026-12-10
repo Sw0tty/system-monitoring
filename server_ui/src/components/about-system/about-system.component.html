@@ -1,6 +1,16 @@
 <ng-template #body>
-  <div>About System</div>
-  <div>Scenarios: {{ systemData?.scenarios?.length }}</div>
+  <div class="system-content-container">
+    <div>About System</div>
+    <div>Scenarios: {{ systemData?.scenarios?.length }}</div>
+  </div>
+  <div class="system-scenarios-container">
+    <div class="page-title">Scenarios</div>
+    <div nz-flex nzGap="middle" nzWrap="wrap" class="cards-wrapper" >
+      @for (scenario of systemData?.scenarios; track scenario.id) {
+        <scenario-card [data]="scenario" (onEdit)="onEditScenarioCardHandler($event)" />
+      }
+    </div>
+  </div>
 </ng-template>
 
 <app-content-layout [title]="'About system'" [backRoute]="['systems/']" [body]="body" [headerActions]="!isLoading() ? headerActions : []" />

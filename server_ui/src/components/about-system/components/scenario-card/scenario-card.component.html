@@ -1,0 +1,10 @@
+<nz-card nzTitle="{{ data()?.name }}" [nzExtra]="extraTemplate">
+    <activity-status [isActive]="data()?.is_active" />
+    <div>{{ data()?.name }}</div>
+    <div>
+        <nz-icon nzType="edit" nzTheme="outline" (click)="onEditHandler()" />
+    </div>
+</nz-card>
+<ng-template #extraTemplate>
+    <nz-icon nzType="edit" nzTheme="outline" (click)="onEditHandler()" />
+</ng-template>

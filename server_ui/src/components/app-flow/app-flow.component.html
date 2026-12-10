@@ -10,6 +10,7 @@
   <f-flow
     fDraggable
     [fFlowId]="'flow-' + instanceId"
+    (fMoveNodes)="onMoveNodes($event)"
     (fCreateNode)="onCreateNode($event)"
     (fDragStarted)="onDragStarted($event)"
     (fDragEnded)="onDragEnded()"

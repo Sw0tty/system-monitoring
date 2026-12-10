@@ -95,6 +95,29 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
         this.bodyObserver?.disconnect();
     }
 
+    public onMoveNodes(event: any): void {
+        const movedList = event?.fNodes ?? [];
+        if (!movedList.length) {
+            return;
+        }
+
+        const posMap = new Map<string, { x: number, y: number }>();
+        for (const item of movedList) {
+            const id = item.fNodeId ?? item.id;
+            const pos = item.fNodePosition ?? item.position;
+            if (id && pos) {
+                posMap.set(id, { x: pos.x, y: pos.y });
+            }
+        }
+
+        this.nodes.update((list) =>
+            list.map((node) => {
+                const nextPos = posMap.get(node.id);
+                return nextPos ? { ...node, position: nextPos } : node;
+            })
+        );
+    }
+
     public writeValue(value: Flow | null): void {
         this.isWritingFromForm = true;
 

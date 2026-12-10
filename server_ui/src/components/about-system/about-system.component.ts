@@ -6,8 +6,9 @@ import { IAction } from "../app-content-layout/app-content-layout.component";
 import { ScenarioModalService } from "./components/scenario-modal.service";
 import { UUID } from "../../types/uuid.type";
 import { WebSystem } from "../../types/web-system.type";
-import { AppFlowComponent } from "../app-flow/app-flow.component";
 import { ScenariosService } from "../../services/scenarios.service";
+import { ScenarioCardComponent } from "./components/scenario-card/scenario-card.component";
+import { NzFlexModule } from "ng-zorro-antd/flex";
 
 
 @Component({
@@ -16,7 +17,8 @@ import { ScenariosService } from "../../services/scenarios.service";
     styleUrl: './about-system.component.scss',
     imports: [
         SHARED_UI,
-        AppFlowComponent,
+        NzFlexModule,
+        ScenarioCardComponent,
     ],
 })
 export class AboutSystemComponent implements OnInit {
@@ -47,14 +49,26 @@ export class AboutSystemComponent implements OnInit {
         this.isLoading.set(false);
     }
 
-    openScenarioModal(): void {
+    public openScenarioModal(): void {
         this.scenarioModalService.openEditModal(undefined, { system_id: this.systemData!.id })
         .pipe(
             filter(result => !!result)
         )
         .subscribe(formData => {
-            console.log(formData)
             this.scenarioService.addItem(formData).then(() => {
+                this.loadSystemData()
+            });
+        });
+    }
+
+    public onEditScenarioCardHandler(data: any): void {
+        this.scenarioModalService.openEditModal(data, { system_id: data?.system_id })
+        .pipe(
+            filter(result => !!result)
+        )
+        .subscribe(formData => {
+            console.log(88, formData);
+            this.scenarioService.updateItem(formData).then(() => {
                 this.loadSystemData()
             });
         });

@@ -19,8 +19,12 @@ nz-page-header, .inner-content {
     border-radius: 10px;
 }
 
+nz-page-header {
+    padding: 8px 16px;
+}
+
 .inner-content {
-    padding: 24px;
+    padding: 16px;
     background: #fff;
     min-height: 360px;
     flex: 1 0 0%;

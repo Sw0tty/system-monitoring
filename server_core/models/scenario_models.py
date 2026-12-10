@@ -48,6 +48,7 @@ class ScenarioUpdateModel(SQLModel):
     is_active: bool = False
     cookie_id: UUID | None = None
     system_id: UUID
+    flow: ScenarioFlowModel = Field(default_factory=ScenarioFlowModel)
 
 
 class ScenarioResourceModel(ScenarioCreateModel):
