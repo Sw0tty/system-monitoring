@@ -2,7 +2,7 @@ f-flow,
 .f-flow {
     display: block;
     width: 100%;
-    height: 500px;
+    height: 100%;
     position: relative;
     overflow: hidden;
     user-select: none;
@@ -156,7 +156,7 @@ f-flow,
         pointer-events: all;
 
         &:hover {
-            fill: rgba(59, 130, 246, 0.2); // лёгкая подсветка кружка при наведении на край стрелки
+            fill: rgba(59, 130, 246, 0.2);
         }
 
         &:active {
@@ -182,6 +182,7 @@ f-flow,
 }
 
 .flow-wrapper {
+    height: 100%;
     position: relative;
     overflow: hidden;
 }
@@ -231,4 +232,21 @@ f-flow,
     &:active {
         cursor: grabbing;
     }
+}
+
+.f-node-linear {
+    min-width: 200px;
+    padding: 10px;
+}
+
+.f-node-condition {
+    width: 200px;
+    padding: 10px;
+}
+
+.tools {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    z-index: 100;
 }

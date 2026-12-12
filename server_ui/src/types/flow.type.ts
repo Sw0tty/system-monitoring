@@ -11,6 +11,10 @@ export type FlowNode = {
         y: number,
     };
     type: 'start' | 'linear' | 'condition';
+    data: {
+        function?: string;
+        [key: string]: any;
+    };
 }
 
 export type FlowEdge = {

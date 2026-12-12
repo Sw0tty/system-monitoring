@@ -124,6 +124,7 @@ class ScenarioWorkerManager:
                     page = None
                     iteration = 0
                     await asyncio.sleep(10)
+                # await asyncio.sleep(10) # Пауза между шагами
 
         except asyncio.CancelledError:
             print(f"[{key}] Сценарий остановлен.")
@@ -131,13 +132,14 @@ class ScenarioWorkerManager:
             await context.close()
             self._active_tasks.pop(key, None)
 
-    async def execute_web_command(self, page: Page, context: BrowserContext, task: Any, base_args: dict[str, str], scope: Page | Locator | None = None):
-        cmd = self.web_commands.get_command(task.action_code)
+    async def execute_web_command(self, page: Page, context: BrowserContext, task: dict[str, str], base_args: dict[str, str], scope: Page | Locator | None = None):
+        function = task.get('function', '-not-passed-function-code-')
+        cmd = self.web_commands.get_command(function)
         if not cmd:
-            raise ValueError(f"Неизвестная команда: {task.action_code}")
+            raise ValueError(f"Неизвестная команда: {function}")
 
         # Собираем аргументы, добавляя _scope (если команда умеет искать внутри элемента цикла)
-        args = {**task.action_args, **base_args, "_scope": scope or page}
+        args = {**task, **base_args, "_scope": scope or page}
         await cmd.func(page, context, args)
 
     # TODO
@@ -160,7 +162,7 @@ class ScenarioWorkerManager:
 
         nodes_map = {node.id: node for node in flow.nodes}
         edges_map = {
-            (edge.source, edge.sourceHandle): edge.target for edge in flow.edges
+            edge.source: edge.target for edge in flow.edges
         }
 
         start_node = next((n for n in flow.nodes if n.type == "start"), None)
@@ -190,7 +192,7 @@ class ScenarioWorkerManager:
         context: BrowserContext,
         scope: Page | Locator,
         nodes_map: dict[str, FlowNodeModel],
-        edges_map: dict[tuple[str, str], str],
+        edges_map: dict[str, str],
         base_args: dict[str, str],
         steps_counter: list[int],
         max_steps: int,
@@ -207,10 +209,9 @@ class ScenarioWorkerManager:
             if not node:
                 break
 
-            next_handle = await self._execute_node(
+            current_id = await self._execute_node(
                 node, page, context, scope, nodes_map, edges_map, base_args, steps_counter, max_steps
             )
-            current_id = edges_map.get((node.id, next_handle))
 
     async def _execute_node(
         self,
@@ -219,7 +220,7 @@ class ScenarioWorkerManager:
         context: BrowserContext,
         scope: Page | Locator,
         nodes_map: dict[str, FlowNodeModel],
-        edges_map: dict[tuple[str, str], str],
+        edges_map: dict[str, str],
         base_args: dict[str, str],
         steps_counter: list[int],
         max_steps: int,
@@ -227,63 +228,73 @@ class ScenarioWorkerManager:
         """Выполняет конкретную ноду и возвращает имя выходного порта (sourceHandle)."""
 
         if node.type == "start":
-            return "default"
+            return edges_map.get('out-start-node', 'default')
 
         elif node.type == "linear":
-            # В node.data["tasks"] лежит список задач/экшенов этой ноды
-            tasks = node.data.get("tasks", []) # : list[TaskModel]
-            for task in tasks:
-                await self.execute_web_command(page, context, task, base_args, scope)
-            return "default"
+            await self.execute_web_command(page, context, node.data, base_args, scope)
+            return edges_map.get(f"out-{node.id}", 'default')
 
         elif node.type == "condition":
-            is_passed = await self._check_node_condition(node.data, scope)
-            return "true" if is_passed else "false"
+            is_passed = await self._check_node_condition(node.data, page, scope)
+            return edges_map.get(f"out-true-{node.id}", 'default') if is_passed else edges_map.get(f"out-false-{node.id}", 'default')
 
-        elif node.type == "loop":
-            items_selector = node.data.get("items_selector")
-            body_start_id = edges_map.get((node.id, "loop_body"))
+        # elif node.type == "loop":
+        #     items_selector = node.data.get("items_selector")
+        #     body_start_id = edges_map.get((node.id, "loop_body"))
 
-            if items_selector and body_start_id:
-                items = scope.locator(items_selector)
-                max_iter = node.data.get("max_iterations", 50)
-                count = min(await items.count(), max_iter)
+        #     if items_selector and body_start_id:
+        #         items = scope.locator(items_selector)
+        #         max_iter = node.data.get("max_iterations", 50)
+        #         count = min(await items.count(), max_iter)
 
-                for i in range(count):
-                    current_item = items.nth(i)
-                    # Прогоняем всю ветку "loop_body" строго внутри текущего элемента!
-                    await self._execute_chain(
-                        start_node_id=body_start_id,
-                        page=page,
-                        context=context,
-                        scope=current_item,
-                        nodes_map=nodes_map,
-                        edges_map=edges_map,
-                        base_args=base_args,
-                        steps_counter=steps_counter,
-                        max_steps=max_steps,
-                    )
+        #         for i in range(count):
+        #             current_item = items.nth(i)
+        #             # Прогоняем всю ветку "loop_body" строго внутри текущего элемента!
+        #             await self._execute_chain(
+        #                 start_node_id=body_start_id,
+        #                 page=page,
+        #                 context=context,
+        #                 scope=current_item,
+        #                 nodes_map=nodes_map,
+        #                 edges_map=edges_map,
+        #                 base_args=base_args,
+        #                 steps_counter=steps_counter,
+        #                 max_steps=max_steps,
+        #             )
 
-            return "loop_done"
+        #     return "loop_done"
 
         return "default"
 
-    async def _check_node_condition(self, data: dict[str, Any], scope: Page | Locator) -> bool:
-        """Проверяет условие для ноды типа condition."""
-        selector = data.get("selector")
-        if not selector:
+    async def _check_node_condition(self, data: dict[str, Any], page: Page, scope: Page | Locator) -> bool:
+        """
+            Checks condition for condition node type.
+        """
+        condition_function = data.get("function")
+        if not condition_function:
             return False
 
-        loc = scope.locator(selector)
-        operator = data.get("operator", "visible")
-
-        if operator == "exists":
+        if condition_function == "exists":
+            selector = data.get("selector")
+            if not selector:
+                return False
+            loc = scope.locator(selector)
             return await loc.count() > 0
-        elif operator == "visible":
+        elif condition_function == "visible":
+            selector = data.get("selector")
+            if not selector:
+                return False
+            loc = scope.locator(selector)
             return await loc.first.is_visible()
-        elif operator == "text_contains":
+        elif condition_function == "text_contains":
+            selector = data.get("selector")
+            if not selector:
+                return False
+            loc = scope.locator(selector)
             if await loc.count() == 0:
                 return False
             text = await loc.first.inner_text()
             return str(data.get("expected_value", "")) in text
+        elif condition_function == "url_contains":
+            return str(data.get("expected_value", "")) in page.url
         return False

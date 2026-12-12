@@ -1,19 +1,47 @@
-import { Component, input, signal, OnDestroy, OnInit, effect, forwardRef } from '@angular/core';
+import { Component, input, signal, OnDestroy, OnInit, effect, forwardRef, inject } from '@angular/core';
 import { FFlowModule, FExternalItemService, FCreateConnectionEvent, FReassignConnectionEvent, FDragStartedEvent, FCreateNodeEvent } from '@foblex/flow';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { Flow, FlowEdge, FlowNode } from '../../types/flow.type';
-import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { ControlValueAccessor, NG_VALUE_ACCESSOR, FormsModule } from '@angular/forms';
+import { TasksService } from '../../services/tasks.service';
+import { NzSelectModule } from 'ng-zorro-antd/select';
+import { NzInputModule } from 'ng-zorro-antd/input';
+import { catchError, from, map, Observable, throwError } from 'rxjs';
+import { NzButtonComponent } from 'ng-zorro-antd/button';
+
+
+export type CommandFieldSchema = {
+    key: string;
+    label: string;
+    type: 'text' | 'number' | 'select' | 'textarea';
+    placeholder?: string;
+    options?: { label: string; value: any }[];
+    defaultValue?: any;
+};
+
+export type CommandOption = {
+    label: string;
+    value: string;
+    fields?: CommandFieldSchema[];
+};
 
 
 @Component({
     selector: 'app-flow',
     standalone: true,
-    imports: [FFlowModule, NzIconModule],
+    imports: [
+        FFlowModule,
+        NzIconModule,
+        NzSelectModule,
+        NzInputModule,
+        FormsModule,
+        NzButtonComponent,
+    ],
     providers: [
-        {
-      provide: NG_VALUE_ACCESSOR,
-      useExisting: forwardRef(() => AppFlowComponent),
-      multi: true,
+    {
+        provide: NG_VALUE_ACCESSOR,
+        useExisting: forwardRef(() => AppFlowComponent),
+        multi: true,
     },
     FExternalItemService],
     templateUrl: './app-flow.component.html',
@@ -23,7 +51,8 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
 
     private bodyObserver?: MutationObserver;
     public readonly instanceId = crypto.randomUUID();
-    private startNodeTemplate: FlowNode = { id: 'start-node', type: 'start', name: 'START', position: { x: 0, y: 0 } };
+    private startNodeTemplate: FlowNode = { id: 'start-node', type: 'start', name: 'START', position: { x: 0, y: 0 }, data: {} };
+    private tasksService = inject(TasksService);
     public renderingReady = input<boolean>(true);
 
     public isDraggingItem = signal<boolean>(false);
@@ -34,16 +63,44 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
 
     public nodes = signal<FlowNode[]>([this.startNodeTemplate]);
     public connections = signal<FlowEdge[]>([]);
-    // public nodes = signal<FlowNode[]>([
-    //     { id: 'start-node', type: 'start', title: 'START', position: { x: 0, y: 0 } },
-    //     { id: 'node-1', type: 'linear', title: 'Блок 1', position: { x: 100, y: 150 } },
-    //     { id: 'node-2', type: 'linear', title: 'Блок 2', position: { x: 400, y: 100 } },
-    //     { id: 'node-3', type: 'linear', title: 'Блок 3', position: { x: 400, y: 260 } },
-    // ]);
-
-    // public connections = signal<FlowEdge[]>([
-    //     { id: 'conn-1', source: 'out-node-1', target: 'in-node-2' },
-    // ]);
+    public taskFunctions = signal<{ label: string; value: any }[]>([]);
+    public conditionFunctions = signal<{ label: string; value: any }[]>([
+        { label: 'URL содержит', value: 'url_contains' },
+        { label: 'Есть элемент(-ы)', value: 'exists' },
+        // { label: 'Содержит класс', value: 'contains_class' }, TODO
+    ]);
+    public readonly conditionCommandsFieldsMap: Record<string, CommandFieldSchema[]> = {
+        url_contains: [
+            { key: 'expected_value', label: '', type: 'text', placeholder: 'Строка' }
+        ],
+        exists: [
+            { key: 'selector', label: '', type: 'text', placeholder: '#items-container' }
+        ],
+        // fill: [
+        //     { key: 'selector', label: 'CSS Селектор', type: 'text', placeholder: '#email' },
+        //     { key: 'value', label: 'Текст', type: 'text', placeholder: 'user@example.com' }
+        // ],
+        // wait_for: [
+        //     { key: 'state', label: 'Состояние', type: 'select', options: [
+        //         { label: 'Видимый', value: 'visible' },
+        //         { label: 'Скрытый', value: 'hidden' }
+        //     ], defaultValue: 'visible' },
+        //     { key: 'timeout', label: 'Таймаут (мс)', type: 'number', defaultValue: 5000 }
+        // ]
+    };
+    public readonly webCommandsFieldsMap: Record<string, CommandFieldSchema[]> = {
+        fill_input: [
+            { key: 'selector', label: '', type: 'text', placeholder: '#email' },
+            { key: 'value', label: '', type: 'text', placeholder: 'Строка' },
+        ],
+        click_element: [
+            { key: 'selector', label: '', type: 'text', placeholder: '#element' },
+            { key: 'delay', label: '', type: 'number', placeholder: 'Задержка перед нажатием' },
+        ],
+        wait: [
+            { key: 'delay', label: '', type: 'number', placeholder: 'Задержка' },
+        ],
+    };
 
     private onChange: (value: Flow) => void = () => {};
     private onTouched: () => void = () => {};
@@ -63,7 +120,10 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
         });
     }
 
-    ngOnInit(): void {
+    async ngOnInit(): Promise<void> {
+        const commands = (await this.tasksService.getCommands()).data;
+        this.taskFunctions.set(commands);
+
         this.bodyObserver = new MutationObserver((mutations) => {
             const modals = document.querySelectorAll('nz-modal-container, .ant-modal-content');
             const targetModal = modals[modals.length - 1] as HTMLElement | undefined;
@@ -93,6 +153,16 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
 
     ngOnDestroy(): void {
         this.bodyObserver?.disconnect();
+    }
+
+    public getNodeFields(commandsType: string, functionName?: string): CommandFieldSchema[] {
+        if (!functionName) return [];
+        if (commandsType === 'condition') {
+            return this.conditionCommandsFieldsMap[functionName] ?? [];
+        } else if (commandsType === 'web') {
+            return this.webCommandsFieldsMap[functionName] ?? [];
+        }
+        return [];
     }
 
     public onMoveNodes(event: any): void {
@@ -166,12 +236,13 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
     public onCreateNode(event: FCreateNodeEvent): void {
         const newNode: FlowNode = {
             id: `node-${Date.now()}`,
-            name: event.data?.title ?? 'Новый блок',
+            name: event.data?.name ?? 'Новый блок',
             type: event.data.type,
             position: {
                 x: event.externalItemRect.x,
                 y: event.externalItemRect.y,
             },
+            data: {},
         };
 
         this.nodes.update((list) => [...list, newNode]);
@@ -240,6 +311,85 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
         this.isDraggingItem.set(false);
         this.draggedConnectionId = null;
         this.draggedNodeIds = [];
+    }
+
+    public onNodeFunctionChange(nodeId: string, selectedFunction: string): void {
+        const fields = this.getNodeFields(selectedFunction);
+        const nextData: Record<string, any> = { function: selectedFunction };
+
+        for (const field of fields) {
+            if (field.defaultValue !== undefined) {
+                nextData[field.key] = field.defaultValue;
+            }
+        }
+
+        this.nodes.update((list) =>
+            list.map((node) =>
+                node.id === nodeId
+                    ? { ...node, data: nextData }
+                    : node
+            )
+        );
+    }
+
+    public onFieldChange(nodeId: string, fieldKey: string, value: any): void {
+        this.nodes.update((list) =>
+            list.map((node) =>
+                node.id === nodeId ?
+                    {
+                        ...node,
+                        data: {
+                            ...node.data,
+                            [fieldKey]: value,
+                        },
+                    }
+                    : node
+            )
+        );
+    }
+
+    public exportFlowToFile() {
+        const jsonString = JSON.stringify({
+            nodes: this.nodes(),
+            edges: this.connections(),
+        }, null, 4);
+        const blob = new Blob([jsonString], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `flow-${Date.now()}.json`;
+        link.click();
+
+        URL.revokeObjectURL(url);
+    }
+
+    importFromJson<T = unknown>(file: File): Observable<T> {
+        if (!file.name.endsWith('.json') && file.type !== 'application/json') {
+            return throwError(() => new Error('Неверный формат файла. Ожидается .json'));
+        }
+
+        return from(file.text()).pipe(
+            map((text) => JSON.parse(text) as T),
+            catchError((err) =>
+                throwError(() => new Error(`Ошибка парсинга JSON: ${(err as Error).message}`))
+            )
+        );
+    }
+
+    onFileSelected(event: Event): void {
+        const input = event.target as HTMLInputElement;
+        const file = input.files?.[0];
+        if (!file) return;
+
+        this.importFromJson<Flow>(file).subscribe({
+            next: (data) => {
+                this.nodes.set(data.nodes);
+                this.connections.set(data.edges);
+            },
+            error: (err: Error) => {},
+        });
+        input.value = '';
     }
 
 }

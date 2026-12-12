@@ -25,7 +25,7 @@ class WebCommands(AbstractClassCommands):
     @require_params("selector")
     async def click_element(self, page: Page, context: BrowserContext, params: dict):
         try:
-            await page.click(params["selector"], delay=int(params.get("delay", 100)))
+            await page.click(params["selector"], delay=int(params.get("delay", 1) * 1000))
         except Exception:
             raise ValueError(f"Selector '{params["selector"]}' not found on page.")
         

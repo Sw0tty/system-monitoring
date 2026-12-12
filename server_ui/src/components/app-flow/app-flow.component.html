@@ -1,4 +1,21 @@
 <div class="flow-wrapper">
+  <div class="tools">
+    <button nz-button type="button" nzShape="round" (click)="exportFlowToFile()">
+      <nz-icon nzType="upload" />
+      Выгрузить в JSON
+    </button>
+    <input
+      #fileInput
+      type="file"
+      accept=".json,application/json"
+      hidden
+      (change)="onFileSelected($event)"
+    />
+    <button nz-button type="button" nzShape="round" (click)="fileInput.click()">
+      <nz-icon nzType="download" />
+      Импорт из JSON
+    </button>
+  </div>
   <div class="palette-panel">
     <div fExternalItem [fExternalItemId]="'linear-action-' + instanceId" [fData]="{ type: 'linear', name: 'Действие' }" class="palette-item">
       Действие
@@ -30,7 +47,6 @@
         <f-connection-for-create fBehavior="floating" fType="bezier">
           <f-connection-marker-arrow />
         </f-connection-for-create>
-
         @for (conn of connections(); track conn.id) {
           <f-connection
             fType="segment"
@@ -44,23 +60,134 @@
         }
         <ng-container ngProjectAs="[fNodes]">
           @for (node of nodes(); track node.id) {
-            @if (node.type === 'start') {
-              <div fNode [fNodeId]="node.id" [fNodePosition]="node.position">
-                <div class="f-drag-handle">{{ node.name }}</div>
-                <span fConnector fConnectorId="out-{{node.id}}" fConnectorType="source" class="port port-bottom"></span>
-              </div>
-            } @else if (node.type === 'condition') {
-              <div fNode [fNodeId]="node.id" [fNodePosition]="node.position">
-                <span fConnector fConnectorId="in-{{node.id}}" fConnectorType="target" class="port port-top"></span>
-                <div class="f-drag-handle">{{ node.name }}</div>
-                <span fConnector fConnectorId="out-{{node.id}}" fConnectorType="source" class="port port-bottom"></span>
-              </div>
-            } @else {
-              <div fNode [fNodeId]="node.id" [fNodePosition]="node.position">
-                <span fConnector fConnectorId="in-{{node.id}}" fConnectorType="target" class="port port-left"></span>
-                <div class="f-drag-handle">{{ node.name }}</div>
-                <span fConnector fConnectorId="out-{{node.id}}" fConnectorType="source" class="port port-right"></span>
-              </div>
+            @switch (node.type) {
+              @case ('start') {
+                <div fNode [fNodeId]="node.id" [fNodePosition]="node.position">
+                  <div class="f-drag-handle">{{ node.name }}</div>
+                  <span fConnector fConnectorId="out-{{node.id}}" fConnectorType="source" [fConnectorMultiple]="false" class="port port-bottom"></span>
+                </div>
+              }
+              @case ('condition') {
+                <div fNode [fNodeId]="node.id" [fNodePosition]="node.position">
+                  <span fConnector fConnectorId="{{node.id}}" fConnectorType="target" class="port port-top"></span>
+                  <div class="f-drag-handle f-node-condition">{{ node.name }}
+                    <div
+                      (pointerdown)="$event.stopPropagation()"
+                      (mousedown)="$event.stopPropagation()"
+                    >
+                      <nz-select
+                        nzInputAddonBefore
+                        [nzOptions]="conditionFunctions()"
+                        [ngModel]="node.data?.function"
+                        (ngModelChange)="onNodeFunctionChange(node.id, $event)"
+                      ></nz-select>
+                      @for (field of getNodeFields('condition', node.data?.function); track field.key) {
+                        <div class="node-field">
+                          @switch (field.type) {
+                            @case ('text') {
+                              <input
+                                nz-input
+                                [placeholder]="field.placeholder || field.label"
+                                [ngModel]="node.data?.[field.key]"
+                                (ngModelChange)="onFieldChange(node.id, field.key, $event)"
+                              />
+                            }
+                            @case ('number') {
+                              <input
+                                nz-input
+                                type="number"
+                                [placeholder]="field.placeholder || field.label"
+                                [ngModel]="node.data?.[field.key]"
+                                (ngModelChange)="onFieldChange(node.id, field.key, +$event)"
+                              />
+                            }
+                            @case ('textarea') {
+                              <textarea
+                                nz-input
+                                rows="2"
+                                [placeholder]="field.placeholder || field.label"
+                                [ngModel]="node.data?.[field.key]"
+                                (ngModelChange)="onFieldChange(node.id, field.key, $event)"
+                              ></textarea>
+                            }
+                            @case ('select') {
+                              <nz-select
+                                [nzOptions]="field.options || []"
+                                [nzPlaceHolder]="field.placeholder || field.label"
+                                [ngModel]="node.data?.[field.key]"
+                                (ngModelChange)="onFieldChange(node.id, field.key, $event)"
+                                style="width: 100%;"
+                              ></nz-select>
+                            }
+                          }
+                        </div>
+                      }
+                    </div>
+                  </div>
+                  <span fConnector fConnectorId="out-true-{{node.id}}" fConnectorType="source" [fConnectorMultiple]="false" class="port port-right"></span>
+                  <span fConnector fConnectorId="out-false-{{node.id}}" fConnectorType="source" [fConnectorMultiple]="false" class="port port-left"></span>
+                </div>
+              }
+              @case ('linear') {
+                <div fNode [fNodeId]="node.id" [fNodePosition]="node.position">
+                  <span fConnector fConnectorId="{{node.id}}" fConnectorType="target" class="port port-top"></span>
+                  <div class="f-drag-handle f-node-linear">{{ node.name }}
+                    <div
+                      (pointerdown)="$event.stopPropagation()"
+                      (mousedown)="$event.stopPropagation()"
+                    >
+                      <nz-select
+                        nzInputAddonBefore
+                        [nzOptions]="taskFunctions()"
+                        [ngModel]="node.data?.function"
+                        (ngModelChange)="onNodeFunctionChange(node.id, $event)"
+                      ></nz-select>
+                      @for (field of getNodeFields('web', node.data?.function); track field.key) {
+                        <div class="node-field">
+                          @switch (field.type) {
+                            @case ('text') {
+                              <input
+                                nz-input
+                                [placeholder]="field.placeholder || field.label"
+                                [ngModel]="node.data?.[field.key]"
+                                (ngModelChange)="onFieldChange(node.id, field.key, $event)"
+                              />
+                            }
+                            @case ('number') {
+                              <input
+                                nz-input
+                                type="number"
+                                [placeholder]="field.placeholder || field.label"
+                                [ngModel]="node.data?.[field.key]"
+                                (ngModelChange)="onFieldChange(node.id, field.key, +$event)"
+                              />
+                            }
+                            @case ('textarea') {
+                              <textarea
+                                nz-input
+                                rows="2"
+                                [placeholder]="field.placeholder || field.label"
+                                [ngModel]="node.data?.[field.key]"
+                                (ngModelChange)="onFieldChange(node.id, field.key, $event)"
+                              ></textarea>
+                            }
+                            @case ('select') {
+                              <nz-select
+                                [nzOptions]="field.options || []"
+                                [nzPlaceHolder]="field.placeholder || field.label"
+                                [ngModel]="node.data?.[field.key]"
+                                (ngModelChange)="onFieldChange(node.id, field.key, $event)"
+                                style="width: 100%;"
+                              ></nz-select>
+                            }
+                          }
+                        </div>
+                      }
+                    </div>
+                  </div>
+                  <span fConnector fConnectorId="out-{{node.id}}" fConnectorType="source" [fConnectorMultiple]="false" class="port port-bottom"></span>
+                </div>
+              }
             }
           }
         </ng-container>

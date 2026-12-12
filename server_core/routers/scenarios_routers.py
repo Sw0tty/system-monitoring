@@ -86,7 +86,7 @@ async def stop_scenario(id: UUID, swm: ScenarioWorkerManagerDep, dbm: DBManagerD
     system = await dbm.systems.get(scenario.system_id)
     if not system:
         raise HTTPException(status_code=404, detail="Система не найден")
-    if not scenario.is_active or not swm.check_active_scenario(system.id, scenario.id):
+    if not scenario.is_active:
         raise HTTPException(status_code=400, detail="Сценарий не запущен")
     scenario = await dbm.scenarios.update(scenario, { "is_active": False })
     await swm.stop_scenario(system, scenario)

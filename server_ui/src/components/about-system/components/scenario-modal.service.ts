@@ -31,6 +31,7 @@ export class ScenarioModalService {
             nzContent: UniversalFormModalComponent,
             nzFooter: null,
             nzWrapClassName: 'wide-modal',
+            nzCentered: true,
             nzData: {
                 form,
                 component: ScenarioModalComponent,
