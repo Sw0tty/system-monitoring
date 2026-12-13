@@ -29,6 +29,10 @@ class ScenarioWorkerManager:
     @staticmethod
     def _get_scenario_key(system_id: UUID, scenario_id: UUID):
         return (str(system_id), str(scenario_id))
+
+    @staticmethod
+    def _cookies_path(scenario_id, system_uuid):
+        return f"{APP_DATA_DIR_PATH}/{system_uuid}/cookies/{scenario_id}.json"
     
     def check_active_scenario(self, system_id: UUID, scenario_id: UUID):
         key = self._get_scenario_key(system_id, scenario_id)
@@ -66,6 +70,9 @@ class ScenarioWorkerManager:
                 await task
             except asyncio.CancelledError:
                 pass
+    
+    async def _save_cookies(self, context, scenario_id, system_uuid):
+        await context.storage_state(path=self._cookies_path(scenario_id, system_uuid))
 
     async def _run_infinite_loop(self, key: tuple[str, str], base_args: dict[str, str], scenario: ScenarioDBModel):
         max_reloads = 50
@@ -75,19 +82,9 @@ class ScenarioWorkerManager:
 
         use_auth = True
         viewport: ViewportSize = {"width": 1920, "height": 1080}
-        system_cookie_path = f"{APP_DATA_DIR_PATH}/{base_args["system_uuid"]}/cookies/{scenario.cookie_id}.json"
-        # if os.path.exists(system_cookie_path):
-        #     # self.context = await self.browser.new_context(storage_state="auth.json")
-        #     context = await self.browser.new_context(viewport=viewport, storage_state=system_cookie_path)
-        # else:
-        #     # self.context = await self.browser.new_context()
-        #     context = await self.browser.new_context(viewport=viewport)
-        #     scenario.cookie_id = uuid4()
-        #     await self.scenario_manager.put_item(UUID(base_args["system_uuid"]), scenario)
-        #     await context.storage_state(path=f"{APP_DATA_DIR_PATH}/{base_args["system_uuid"]}/cookies/{scenario.cookie_id}.json")
         
-        if use_auth and scenario.cookie_id and os.path.exists(system_cookie_path):
-            context = await self.browser.new_context(viewport=viewport, storage_state=system_cookie_path)
+        if use_auth and os.path.exists(self._cookies_path(scenario.id, base_args["system_uuid"])):
+            context = await self.browser.new_context(viewport=viewport, storage_state=self._cookies_path(scenario.id, base_args["system_uuid"]))
         else:
             context = await self.browser.new_context(viewport=viewport)
 
@@ -106,15 +103,10 @@ class ScenarioWorkerManager:
                         await page.reload(wait_until="domcontentloaded")
 
                     await self._execute_flow(page, context, flow_model, base_args)
-
-                    # for step in scenario.steps:
-                    #     for task in step.tasks:
-                    #         await self.execute_web_command(page, context, task, base_args)
                     iteration += 1
-                    # if not scenario.cookie_id:
-                    #     scenario.cookie_id = uuid4()
-                    #     await self.scenario_manager.put_item(UUID(base_args["system_uuid"]), scenario)
-                    # await context.storage_state(path=f"{APP_DATA_DIR_PATH}/{base_args["system_uuid"]}/cookies/{scenario.cookie_id}.json")
+
+                    if iteration % 10 == 0:
+                        await self._save_cookies(context, scenario.id, base_args["system_uuid"])
                 except asyncio.CancelledError:
                     raise
                 except Exception as e:
@@ -129,6 +121,10 @@ class ScenarioWorkerManager:
         except asyncio.CancelledError:
             print(f"[{key}] Сценарий остановлен.")
         finally:
+            try:
+                await self._save_cookies(context, scenario.id, base_args["system_uuid"])
+            except Exception as e:
+                print(f"[{key}] Не удалось сохранить куки при выходе: {e}")
             await context.close()
             self._active_tasks.pop(key, None)
 
@@ -274,27 +270,69 @@ class ScenarioWorkerManager:
         if not condition_function:
             return False
 
-        if condition_function == "exists":
-            selector = data.get("selector")
-            if not selector:
+        # if condition_function == "exists":
+        #     selector = data.get("selector")
+        #     if not selector:
+        #         return False
+        #     loc = scope.locator(selector)
+        #     return await loc.count() > 0
+        # elif condition_function == "visible":
+        #     selector = data.get("selector")
+        #     if not selector:
+        #         return False
+        #     loc = scope.locator(selector)
+        #     return await loc.first.is_visible()
+        # elif condition_function == "text_contains":
+        #     selector = data.get("selector")
+        #     if not selector:
+        #         return False
+        #     loc = scope.locator(selector)
+        #     if await loc.count() == 0:
+        #         return False
+        #     text = await loc.first.inner_text()
+        #     return str(data.get("expected_value", "")) in text
+        # elif condition_function == "url_contains":
+        #     return str(data.get("expected_value", "")) in page.url
+        
+        match condition_function:
+            case "exists":
+                selector = data.get("selector")
+                if not selector:
+                    return False
+                loc = scope.locator(selector)
+                return await loc.count() > 0
+            case "visible":
+                selector = data.get("selector")
+                if not selector:
+                    return False
+                loc = scope.locator(selector)
+                return await loc.first.is_visible()
+            case "text_contains":
+                selector = data.get("selector")
+                if not selector:
+                    return False
+                loc = scope.locator(selector)
+                if await loc.count() == 0:
+                    return False
+                text = await loc.first.inner_text()
+                return str(data.get("expected_value", "")) in text
+            case "url_contains":
+                return str(data.get("expected_value", "")) in page.url
+            case "contains_class" | "contains_id":
+                selector = data.get("selector")
+                if not selector:
+                    return False
+                loc = scope.locator(selector)
+                if await loc.count() == 0:
+                    return False
+                return await loc.evaluate("(el, cls) => el.classList.contains(cls)", str(data.get("class_name", "")))
+            case "element_with_id":
+                selector = data.get("selector")
+                searched_id = data.get("id_name")
+                if not selector or not searched_id:
+                    return False
+                loc = scope.locator(selector)
+                element_id = await loc.get_attribute("id")
+                return element_id == searched_id
+            case _:
                 return False
-            loc = scope.locator(selector)
-            return await loc.count() > 0
-        elif condition_function == "visible":
-            selector = data.get("selector")
-            if not selector:
-                return False
-            loc = scope.locator(selector)
-            return await loc.first.is_visible()
-        elif condition_function == "text_contains":
-            selector = data.get("selector")
-            if not selector:
-                return False
-            loc = scope.locator(selector)
-            if await loc.count() == 0:
-                return False
-            text = await loc.first.inner_text()
-            return str(data.get("expected_value", "")) in text
-        elif condition_function == "url_contains":
-            return str(data.get("expected_value", "")) in page.url
-        return False

@@ -25,7 +25,7 @@ class WebCommands(AbstractClassCommands):
     @require_params("selector")
     async def click_element(self, page: Page, context: BrowserContext, params: dict):
         try:
-            await page.click(params["selector"], delay=int(params.get("delay", 1) * 1000))
+            await page.click(params["selector"], delay=int(params.get("delay", 1)) * 1000)
         except Exception:
             raise ValueError(f"Selector '{params["selector"]}' not found on page.")
         
@@ -38,18 +38,18 @@ class WebCommands(AbstractClassCommands):
     @require_params("selector")
     async def wait_for_element(self, page: Page, context: BrowserContext, params: dict):
         try:
-            await page.wait_for_selector(params["selector"], state="visible", timeout=int(params.get("timeout", 5000)))
+            await page.wait_for_selector(params["selector"], state="visible", timeout=int(params.get("timeout", 5)) * 1000)
         except Exception:
             raise ValueError(f"Selector '{params["selector"]}' not found on page.")
 
     @command("wait_for_network", "Ждать запросов сети (сек)")
     async def wait_for_network(self, page: Page, context: BrowserContext, params: dict):
-        await page.wait_for_load_state("networkidle", timeout=30000)
+        await page.wait_for_load_state("networkidle", timeout=int(params.get("timeout", 30)) * 1000)
 
     @command("wait_for_url", "Ждать URL (сек)")
     @require_params("url")
     async def wait_for_url(self, page: Page, context: BrowserContext, params: dict):
-        await page.wait_for_url(params["url"], timeout=30000)
+        await page.wait_for_url(params["url"], timeout=int(params.get("timeout", 30)) * 1000)
 
     @command("reload_page", "Обновить страницу")
     async def reload_page(self, page: Page, context: BrowserContext, params: dict):

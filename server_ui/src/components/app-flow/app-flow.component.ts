@@ -67,7 +67,9 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
     public conditionFunctions = signal<{ label: string; value: any }[]>([
         { label: 'URL содержит', value: 'url_contains' },
         { label: 'Есть элемент(-ы)', value: 'exists' },
-        // { label: 'Содержит класс', value: 'contains_class' }, TODO
+        { label: 'Содержит класс', value: 'contains_class' },
+        { label: 'Есть элемент с id', value: 'element_with_id' },
+        { label: 'Есть элемет с текстом"', value: 'element_text' },
     ]);
     public readonly conditionCommandsFieldsMap: Record<string, CommandFieldSchema[]> = {
         url_contains: [
@@ -75,6 +77,17 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
         ],
         exists: [
             { key: 'selector', label: '', type: 'text', placeholder: '#items-container' }
+        ],
+        contains_class: [
+            { key: 'selector', label: '', type: 'text', placeholder: '#items-container' },
+            { key: 'class_name', label: '', type: 'text', placeholder: 'Наименование класса' },
+        ],
+        element_with_id: [
+            { key: 'selector', label: '', type: 'text', placeholder: '#items-container' },
+            { key: 'id_name', label: '', type: 'text', placeholder: 'Наименование id' },
+        ],
+        element_with_text: [
+            { key: 'element_text', label: '', type: 'text', placeholder: 'Текст в элементе' }
         ],
         // fill: [
         //     { key: 'selector', label: 'CSS Селектор', type: 'text', placeholder: '#email' },
@@ -98,7 +111,17 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
             { key: 'delay', label: '', type: 'number', placeholder: 'Задержка перед нажатием' },
         ],
         wait: [
-            { key: 'delay', label: '', type: 'number', placeholder: 'Задержка' },
+            { key: 'delay', label: '', type: 'number', defaultValue: 0, placeholder: 'Задержка' },
+        ],
+        wait_for_element: [
+            { key: 'selector', label: '', type: 'text', placeholder: '#element' },
+            { key: 'timeout', label: '', type: 'number', defaultValue: 5, placeholder: 'Задержка в секундах' },
+        ],
+         wait_for_network: [
+            { key: 'timeout', label: '', type: 'number', defaultValue: 30, placeholder: 'Задержка в секундах' },
+        ],
+         wait_for_url: [
+            { key: 'timeout', label: '', type: 'number', defaultValue: 30, placeholder: 'Задержка в секундах' },
         ],
     };
 

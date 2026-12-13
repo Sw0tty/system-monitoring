@@ -97,7 +97,7 @@
                                 nz-input
                                 type="number"
                                 [placeholder]="field.placeholder || field.label"
-                                [ngModel]="node.data?.[field.key]"
+                                [ngModel]="node.data?.[field.key] ?? field?.defaultValue"
                                 (ngModelChange)="onFieldChange(node.id, field.key, +$event)"
                               />
                             }
