@@ -60,17 +60,18 @@
         }
         <ng-container ngProjectAs="[fNodes]">
           @for (node of nodes(); track node.id) {
-            @switch (node.type) {
-              @case ('start') {
-                <div fNode [fNodeId]="node.id" [fNodePosition]="node.position">
-                  <div class="f-drag-handle">{{ node.name }}</div>
+            <div fNode [fNodeId]="node.id" [fNodePosition]="node.position">
+              @switch (node.type) {
+                @case ('start') {
+                  <div class="f-drag-handle">
+                    {{ node.name }}
+                  </div>
                   <span fConnector fConnectorId="out-{{node.id}}" fConnectorType="source" [fConnectorMultiple]="false" class="port port-bottom"></span>
-                </div>
-              }
-              @case ('condition') {
-                <div fNode [fNodeId]="node.id" [fNodePosition]="node.position">
+                }
+                @case ('condition') {
                   <span fConnector fConnectorId="{{node.id}}" fConnectorType="target" class="port port-top"></span>
-                  <div class="f-drag-handle f-node-condition">{{ node.name }}
+                  <div class="f-drag-handle f-node-condition">
+                    {{ node.name }}
                     <div
                       (pointerdown)="$event.stopPropagation()"
                       (mousedown)="$event.stopPropagation()"
@@ -124,12 +125,10 @@
                       }
                     </div>
                   </div>
-                  <span fConnector fConnectorId="out-true-{{node.id}}" fConnectorType="source" [fConnectorMultiple]="false" class="port port-right"></span>
-                  <span fConnector fConnectorId="out-false-{{node.id}}" fConnectorType="source" [fConnectorMultiple]="false" class="port port-left"></span>
-                </div>
-              }
-              @case ('linear') {
-                <div fNode [fNodeId]="node.id" [fNodePosition]="node.position">
+                  <span fConnector fConnectorId="out-true-{{node.id}}" fConnectorType="source" [fConnectorMultiple]="false" class="port port-right port-true"></span>
+                  <span fConnector fConnectorId="out-false-{{node.id}}" fConnectorType="source" [fConnectorMultiple]="false" class="port port-left port-false"></span>
+                }
+                @case ('linear') {
                   <span fConnector fConnectorId="{{node.id}}" fConnectorType="target" class="port port-top"></span>
                   <div class="f-drag-handle f-node-linear">{{ node.name }}
                     <div
@@ -186,9 +185,9 @@
                     </div>
                   </div>
                   <span fConnector fConnectorId="out-{{node.id}}" fConnectorType="source" [fConnectorMultiple]="false" class="port port-bottom"></span>
-                </div>
+                }
               }
-            }
+            </div>
           }
         </ng-container>
       </f-canvas>

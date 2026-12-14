@@ -67,6 +67,7 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
     public conditionFunctions = signal<{ label: string; value: any }[]>([
         { label: 'URL содержит', value: 'url_contains' },
         { label: 'Есть элемент(-ы)', value: 'exists' },
+        { label: 'Элемент(-ы) видны', value: 'visible' },
         { label: 'Содержит класс', value: 'contains_class' },
         { label: 'Есть элемент с id', value: 'element_with_id' },
         { label: 'Есть элемет с текстом"', value: 'element_text' },
@@ -76,6 +77,9 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
             { key: 'expected_value', label: '', type: 'text', placeholder: 'Строка' }
         ],
         exists: [
+            { key: 'selector', label: '', type: 'text', placeholder: '#items-container' }
+        ],
+        visible: [
             { key: 'selector', label: '', type: 'text', placeholder: '#items-container' }
         ],
         contains_class: [
@@ -117,12 +121,16 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
             { key: 'selector', label: '', type: 'text', placeholder: '#element' },
             { key: 'timeout', label: '', type: 'number', defaultValue: 5, placeholder: 'Задержка в секундах' },
         ],
-         wait_for_network: [
+        wait_for_network: [
             { key: 'timeout', label: '', type: 'number', defaultValue: 30, placeholder: 'Задержка в секундах' },
         ],
-         wait_for_url: [
+        wait_for_url: [
             { key: 'timeout', label: '', type: 'number', defaultValue: 30, placeholder: 'Задержка в секундах' },
         ],
+        // TODO
+        // goto_url: [
+        //     { key: 'url', label: '', type: 'text', placeholder: 'https://example.com' },
+        // ],
     };
 
     private onChange: (value: Flow) => void = () => {};
