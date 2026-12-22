@@ -1,6 +1,8 @@
 import os
 import asyncio
 from uuid import UUID
+from pathlib import Path
+from datetime import datetime
 from typing import Any, TYPE_CHECKING
 from collections.abc import Callable, Coroutine
 from playwright.async_api import Page, Locator, Browser, ViewportSize, BrowserContext
@@ -19,12 +21,11 @@ if TYPE_CHECKING:
 
 
 class ScenarioWorkerManager:
-    def __init__(self, browser: Browser, scenarios_manager: SystemScenariosConfigManager, web_commands: WebCommands, log_manager=None):
+    def __init__(self, browser: Browser, web_commands: WebCommands, log_manager=None):
         self.web_commands = web_commands
         self.browser = browser
-        self.scenario_manager = scenarios_manager
         self.log_manager = log_manager
-        self._active_tasks: dict[tuple[str, str], asyncio.Task] = {}
+        self._active_scenarios: dict[tuple[str, str], asyncio.Task] = {}
 
     @staticmethod
     def _get_scenario_key(system_id: UUID, scenario_id: UUID):
@@ -36,12 +37,12 @@ class ScenarioWorkerManager:
     
     def check_active_scenario(self, system_id: UUID, scenario_id: UUID):
         key = self._get_scenario_key(system_id, scenario_id)
-        if key in self._active_tasks and not self._active_tasks[key].done():
+        if key in self._active_scenarios and not self._active_scenarios[key].done():
             return True
         return False
 
     def _on_task_done(self, key: tuple[str, str], t: asyncio.Task, done_callback: Callable[[], Coroutine[Any, Any, None]]):
-        self._active_tasks.pop(key, None)
+        self._active_scenarios.pop(key, None)
         if t.cancelled():
             print(f"[{key}] Задача отменена.")
         elif exc := t.exception():
@@ -58,12 +59,12 @@ class ScenarioWorkerManager:
             "system_url": system.url
         }
         task = asyncio.create_task(self._run_infinite_loop(key, base_args, scenario))
-        self._active_tasks[key] = task
+        self._active_scenarios[key] = task
         task.add_done_callback(lambda t: self._on_task_done(key, t, done_callback))
 
     async def stop_scenario(self, system: SystemDBModel, scenario: ScenarioDBModel):
         key = self._get_scenario_key(system.id, scenario.id)
-        task = self._active_tasks.get(key)
+        task = self._active_scenarios.get(key)
         if task and not task.done():
             task.cancel()
             try:
@@ -126,7 +127,7 @@ class ScenarioWorkerManager:
             except Exception as e:
                 print(f"[{key}] Не удалось сохранить куки при выходе: {e}")
             await context.close()
-            self._active_tasks.pop(key, None)
+            self._active_scenarios.pop(key, None)
 
     async def execute_web_command(self, page: Page, context: BrowserContext, task: dict[str, str], base_args: dict[str, str], scope: Page | Locator | None = None):
         function = task.get('function', '-not-passed-function-code-')
@@ -231,7 +232,7 @@ class ScenarioWorkerManager:
             return edges_map.get(f"out-{node.id}", 'default')
 
         elif node.type == "condition":
-            is_passed = await self._check_node_condition(node.data, page, scope)
+            is_passed = await self._check_node_condition(node.id, node.data, page, base_args, scope)
             return edges_map.get(f"out-true-{node.id}", 'default') if is_passed else edges_map.get(f"out-false-{node.id}", 'default')
 
         # elif node.type == "loop":
@@ -262,37 +263,13 @@ class ScenarioWorkerManager:
 
         return "default"
 
-    async def _check_node_condition(self, data: dict[str, Any], page: Page, scope: Page | Locator) -> bool:
+    async def _check_node_condition(self, node_id: str, data: dict[str, Any], page: Page, base_args: dict[str, Any], scope: Page | Locator) -> bool:
         """
             Checks condition for condition node type.
         """
         condition_function = data.get("function")
         if not condition_function:
             return False
-
-        # if condition_function == "exists":
-        #     selector = data.get("selector")
-        #     if not selector:
-        #         return False
-        #     loc = scope.locator(selector)
-        #     return await loc.count() > 0
-        # elif condition_function == "visible":
-        #     selector = data.get("selector")
-        #     if not selector:
-        #         return False
-        #     loc = scope.locator(selector)
-        #     return await loc.first.is_visible()
-        # elif condition_function == "text_contains":
-        #     selector = data.get("selector")
-        #     if not selector:
-        #         return False
-        #     loc = scope.locator(selector)
-        #     if await loc.count() == 0:
-        #         return False
-        #     text = await loc.first.inner_text()
-        #     return str(data.get("expected_value", "")) in text
-        # elif condition_function == "url_contains":
-        #     return str(data.get("expected_value", "")) in page.url
         
         match condition_function:
             case "exists":
@@ -300,7 +277,9 @@ class ScenarioWorkerManager:
                 if not selector:
                     return False
                 loc = scope.locator(selector)
-                return await loc.count() > 0
+                loc_count = await loc.count()
+                base_args[node_id] = loc_count
+                return loc_count > 0
             case "visible":
                 selector = data.get("selector")
                 if not selector:
@@ -315,10 +294,20 @@ class ScenarioWorkerManager:
                 if await loc.count() == 0:
                     return False
                 text = await loc.first.inner_text()
+                base_args[node_id] = text
                 return str(data.get("expected_value", "")) in text
+            case "element_with_text_exists":
+                text = data.get("text")
+                if not text:
+                    return False
+                loc = page.locator(
+                    f':text("{text}")'
+                )
+                base_args[node_id] = text
+                return False if await loc.count() == 0 else True
             case "url_contains":
                 return str(data.get("expected_value", "")) in page.url
-            case "contains_class" | "contains_id":
+            case "contains_class":
                 selector = data.get("selector")
                 if not selector:
                     return False
@@ -334,5 +323,28 @@ class ScenarioWorkerManager:
                 loc = scope.locator(selector)
                 element_id = await loc.get_attribute("id")
                 return element_id == searched_id
+            case "path_exists":
+                path = data.get("path")
+                if not path:
+                    return False
+                base_args[node_id] = path
+                print(os.path.exists(path))
+                return os.path.exists(path)
+            case "file_with_today_date_pattern_exists":
+                file_path = data.get("path")
+                if not file_path:
+                    return False
+                now = datetime.now()
+                filename_with_pattern = Path(file_path).name
+                formats = (
+                    "%d_%m_%Y",
+                    "%d.%m.%Y",
+                    "%d %m %Y",
+                    "%d_%m_%y",
+                    "%d.%m.%y",
+                    "%d %m %y",
+                )
+                today_variants = [now.strftime(fmt) for fmt in formats]
+                return any(date_str in filename_with_pattern.replace('$TODAY$', date_str) for date_str in today_variants)
             case _:
                 return False

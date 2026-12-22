@@ -11,11 +11,18 @@ class FlowNodePositionModel(BaseModel):
     y: float
 
 
+class FlowNodeSizeModel(BaseModel):
+    width: int
+    height: int
+
+
 class FlowNodeModel(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid4()))
+    parent_id: str | None = None
     name: str
     type: str # "start", "linear", "condition", "loop"
     position: FlowNodePositionModel
+    size: FlowNodeSizeModel | None = None
     data: dict[str, Any] = {}
 
 

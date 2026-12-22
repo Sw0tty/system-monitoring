@@ -5,12 +5,17 @@ export type Flow = {
 
 export type FlowNode = {
     id: string;
+    parent_id: string | undefined;
     name: string;
     position: {
         x: number,
         y: number,
     };
-    type: 'start' | 'linear' | 'condition';
+    size: {
+        width: number,
+        height: number,
+    } | undefined;
+    type: 'start' | 'linear' | 'condition' | 'container' | 'reference';
     data: {
         function?: string;
         [key: string]: any;

@@ -29,6 +29,14 @@ class WebCommands(AbstractClassCommands):
         except Exception:
             raise ValueError(f"Selector '{params["selector"]}' not found on page.")
         
+    @command("click_element_with_text", "Кликнуть по элементу с текстом")
+    @require_params("text")
+    async def click_element_with_text(self, page: Page, context: BrowserContext, params: dict):
+        try:
+            await page.locator(f':text("{params["text"]}")').click(delay=int(params.get("delay", 1)) * 1000)
+        except Exception:
+            raise ValueError(f"Element with text '{params["text"]}' not found on page.")
+
     @command("wait", "Пауза (сек)")
     async def wait(self, page: Page, context: BrowserContext, params: dict) -> None:
         seconds = float(int(params.get("delay", 1)))
@@ -60,6 +68,26 @@ class WebCommands(AbstractClassCommands):
     async def fill_input(self, page: Page, context: BrowserContext, params: dict):
         await page.locator(params["selector"]).fill(params["value"])
 
+    @command("fill_input_with_file", "Прикрепить файл")
+    @require_params("selector", "path")
+    async def fill_input_with_file(self, page: Page, context: BrowserContext, params: dict):
+        await page.locator(params["selector"]).set_input_files(params["path"])
+
+    @command("change_combobox_value", "Выбрать в выпадающем списке")
+    @require_params("selector", "value")
+    async def change_combobox_value(self, page: Page, context: BrowserContext, params: dict):
+        await page.locator(params["selector"]).evaluate(
+            """(element, val) => {
+                const nativeSelectValueSetter = Object.getOwnPropertyDescriptor(
+                    window.HTMLSelectElement.prototype,
+                    'value'
+                ).set;
+                nativeSelectValueSetter.call(element, val);
+                element.dispatchEvent(new Event('change', { bubbles: true }));
+            }""",
+            params["value"]
+        )
+        
     @command("auth", "Авторизоваться в системе")
     @require_params("is_login_page_selector", "login_selector", "password_selector", "submit_selector", "login", "password")
     async def auth(self, page: Page, context: BrowserContext, params: dict) -> None:

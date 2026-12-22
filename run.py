@@ -62,6 +62,20 @@ def run_frontend_on_windows():
         creationflags=subprocess.CREATE_NEW_CONSOLE,
     )
 
+def run_bot(env, python_exe):
+    print("🚀 Запускаем бота...")
+    return subprocess.Popen(
+        [
+            "cmd",
+            "/k",
+            python_exe,
+            "telebot/main.py",
+        ],
+        cwd=ROOT_DIR,
+        env=env,
+        creationflags=subprocess.CREATE_NEW_CONSOLE,
+    )
+
 def main():
     args = parse_args()
     processes = []
@@ -77,17 +91,21 @@ def main():
 
     try:
         if is_windows:
-            if args.backend:
+            if not args.backend and not args.frontend:
                 backend_proc = run_backend_on_windows(env, python_exe)
                 processes.append(backend_proc)
-            elif args.frontend:
+                bot_proc = run_bot(env, python_exe)
+                processes.append(bot_proc)
                 ui_proc = run_frontend_on_windows()
                 processes.append(ui_proc)
             else:
-                backend_proc = run_backend_on_windows(env, python_exe)
-                processes.append(backend_proc)
-                ui_proc = run_frontend_on_windows()
-                processes.append(ui_proc)
+                if args.backend:
+                    backend_proc = run_backend_on_windows(env, python_exe)
+                    processes.append(backend_proc)
+                if args.frontend:
+                    ui_proc = run_frontend_on_windows()
+                    processes.append(ui_proc)
+                
         else:
             print("🚀 Запуск сервисов...")
             backend_proc = subprocess.Popen(

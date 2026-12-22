@@ -23,10 +23,18 @@
     <div fExternalItem [fExternalItemId]="'condition-action-' + instanceId" [fData]="{ type: 'condition', name: 'Условие' }" class="palette-item">
       Условие
     </div>
+    <div fExternalItem [fExternalItemId]="'container-action-' + instanceId" [fData]="{ type: 'container', name: 'Контейнер' }" class="palette-item">
+      Контейнер
+    </div>
+    <!-- <div fExternalItem [fExternalItemId]="'reference-action-' + instanceId" [fData]="{ type: 'reference', name: 'Шаблон действий' }" class="palette-item">
+      Шаблон действий
+    </div> -->
   </div>
   <f-flow
     fDraggable
     [fFlowId]="'flow-' + instanceId"
+    [fDropToGroup]="true"
+    (fDropToGroup)="onDropToGroup($event)"
     (fMoveNodes)="onMoveNodes($event)"
     (fCreateNode)="onCreateNode($event)"
     (fDragStarted)="onDragStarted($event)"
@@ -60,7 +68,27 @@
         }
         <ng-container ngProjectAs="[fNodes]">
           @for (node of nodes(); track node.id) {
-            <div fNode [fNodeId]="node.id" [fNodePosition]="node.position">
+            @if (node.type === 'container') {
+              <div
+                fGroup
+                [fGroupId]="node.id"
+                [fGroupParentId]="node?.parent_id"
+                [fGroupPosition]="node.position"
+                [fGroupSize]="node?.size || { width: 320, height: 220 }"
+                (fGroupSizeChange)="onGroupSizeChange(node.id, $event)"
+                class="f-node-container"
+              >
+                <div class="f-drag-handle container-header">
+                  {{ node.name }}
+                </div>
+                <div fResizeHandle [fResizeHandleType]="eResizeHandleType.RIGHT"></div>
+                <div fResizeHandle [fResizeHandleType]="eResizeHandleType.LEFT"></div>
+                <div fResizeHandle [fResizeHandleType]="eResizeHandleType.BOTTOM"></div>
+                <div fResizeHandle [fResizeHandleType]="eResizeHandleType.RIGHT_BOTTOM"></div>
+                <div fResizeHandle [fResizeHandleType]="eResizeHandleType.LEFT_BOTTOM"></div>
+              </div>
+            } @else {
+            <div fNode [fNodeId]="node.id" [fNodeParentId]="node?.parent_id" [fNodePosition]="node.position" (pointerdown)="onNodePointerDown($event, node)">
               @switch (node.type) {
                 @case ('start') {
                   <div class="f-drag-handle">
@@ -88,6 +116,7 @@
                             @case ('text') {
                               <input
                                 nz-input
+                                [title]="node.data?.[field.key]"
                                 [placeholder]="field.placeholder || field.label"
                                 [ngModel]="node.data?.[field.key]"
                                 (ngModelChange)="onFieldChange(node.id, field.key, $event)"
@@ -147,6 +176,7 @@
                             @case ('text') {
                               <input
                                 nz-input
+                                [title]="node.data?.[field.key]"
                                 [placeholder]="field.placeholder || field.label"
                                 [ngModel]="node.data?.[field.key]"
                                 (ngModelChange)="onFieldChange(node.id, field.key, $event)"
@@ -188,6 +218,7 @@
                 }
               }
             </div>
+            }
           }
         </ng-container>
       </f-canvas>

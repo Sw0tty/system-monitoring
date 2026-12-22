@@ -1,5 +1,9 @@
 import { Component, input, signal, OnDestroy, OnInit, effect, forwardRef, inject } from '@angular/core';
-import { FFlowModule, FExternalItemService, FCreateConnectionEvent, FReassignConnectionEvent, FDragStartedEvent, FCreateNodeEvent } from '@foblex/flow';
+import {
+    EFResizeHandleType, IRect,
+    FFlowModule, FExternalItemService, FCreateConnectionEvent,
+    FReassignConnectionEvent, FDragStartedEvent, FCreateNodeEvent
+} from '@foblex/flow';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { Flow, FlowEdge, FlowNode } from '../../types/flow.type';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR, FormsModule } from '@angular/forms';
@@ -49,9 +53,10 @@ export type CommandOption = {
 })
 export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor {
 
+    protected readonly eResizeHandleType = EFResizeHandleType;
     private bodyObserver?: MutationObserver;
     public readonly instanceId = crypto.randomUUID();
-    private startNodeTemplate: FlowNode = { id: 'start-node', type: 'start', name: 'START', position: { x: 0, y: 0 }, data: {} };
+    private startNodeTemplate: FlowNode = { id: 'start-node', parent_id: undefined, type: 'start', name: 'START', position: { x: 0, y: 0 }, size: undefined, data: {} };
     private tasksService = inject(TasksService);
     public renderingReady = input<boolean>(true);
 
@@ -70,7 +75,9 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
         { label: 'Элемент(-ы) видны', value: 'visible' },
         { label: 'Содержит класс', value: 'contains_class' },
         { label: 'Есть элемент с id', value: 'element_with_id' },
-        { label: 'Есть элемет с текстом"', value: 'element_text' },
+        { label: 'Есть элемет с текстом', value: 'element_with_text_exists' },
+        { label: 'Есть путь в системе', value: 'path_exists' },
+        { label: 'Есть файл с названием сегодняшней даты', value: 'file_with_today_date_pattern_exists' },
     ]);
     public readonly conditionCommandsFieldsMap: Record<string, CommandFieldSchema[]> = {
         url_contains: [
@@ -93,6 +100,15 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
         element_with_text: [
             { key: 'element_text', label: '', type: 'text', placeholder: 'Текст в элементе' }
         ],
+        path_exists: [
+            { key: 'path', label: '', type: 'text', placeholder: 'Путь' }
+        ],
+        file_with_today_date_pattern_exists: [
+            { key: 'path', label: '', type: 'text', placeholder: 'C:/Files/File_$TODAY$_for_task.docx' }
+        ],
+        element_with_text_exists: [
+            { key: 'text', label: '', type: 'text', placeholder: 'Текст для поиска' }
+        ]
         // fill: [
         //     { key: 'selector', label: 'CSS Селектор', type: 'text', placeholder: '#email' },
         //     { key: 'value', label: 'Текст', type: 'text', placeholder: 'user@example.com' }
@@ -114,6 +130,10 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
             { key: 'selector', label: '', type: 'text', placeholder: '#element' },
             { key: 'delay', label: '', type: 'number', placeholder: 'Задержка перед нажатием' },
         ],
+        click_element_with_text: [
+            { key: 'text', label: '', type: 'text', placeholder: 'Текст' },
+            { key: 'delay', label: '', type: 'number', placeholder: 'Задержка перед нажатием' },
+        ],
         wait: [
             { key: 'delay', label: '', type: 'number', defaultValue: 0, placeholder: 'Задержка' },
         ],
@@ -126,6 +146,14 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
         ],
         wait_for_url: [
             { key: 'timeout', label: '', type: 'number', defaultValue: 30, placeholder: 'Задержка в секундах' },
+        ],
+        fill_input_with_file: [
+            { key: 'selector', label: '', type: 'text', placeholder: '#element' },
+            { key: 'path', label: '', type: 'text', placeholder: 'Путь' },
+        ],
+        change_combobox_value: [
+            { key: 'selector', label: '', type: 'text', placeholder: '#items-container' },
+            { key: 'value', label: '', type: 'text', placeholder: 'Системное значение' },
         ],
         // TODO
         // goto_url: [
@@ -194,6 +222,34 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
             return this.webCommandsFieldsMap[functionName] ?? [];
         }
         return [];
+    }
+
+    public onDropToGroup(event: any): void {
+        const targetGroupId = event.targetGroupId;
+        const movedNodes = event.nodeIds;
+        const targetNode = this.nodes().find(node => node.id === targetGroupId);
+        if (!targetNode || targetNode.type !== 'container') {
+            return
+        }
+        this.nodes.update((list) =>
+            list.map((node) => {
+                return (movedNodes.includes(node.id)) && node.id !== targetGroupId && node.type !== 'container' ? { ...node, parent_id: targetGroupId } : node;
+            })
+        );
+    }
+
+    public onGroupSizeChange(groupId: string, rect: IRect): void {
+        this.nodes.update((list) =>
+            list.map((node) =>
+            node.id === groupId
+                ? {
+                    ...node,
+                    position: { x: rect.x, y: rect.y },
+                    size: { width: Math.round(rect.width), height: Math.round(rect.height) },
+                }
+                : node
+            )
+        );
     }
 
     public onMoveNodes(event: any): void {
@@ -267,6 +323,8 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
     public onCreateNode(event: FCreateNodeEvent): void {
         const newNode: FlowNode = {
             id: `node-${Date.now()}`,
+            parent_id: undefined,
+            size: undefined,
             name: event.data?.name ?? 'Новый блок',
             type: event.data.type,
             position: {
@@ -318,6 +376,18 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
         if (event.kind === 'drag-node') {
             this.isDraggingItem.set(true);
             this.draggedNodeIds = (event as any).data.fNodeIds ?? [];
+        }
+    }
+
+    public onNodePointerDown(event: any, node: any): void {
+        const target = event.target as HTMLElement;
+        if (target.closest('[fConnector], .port')) {
+            return;
+        }
+        if (node.parent_id) {
+            this.nodes.update((list) =>
+                list.map((n) => (n.id === node.id ? { ...n, parent_id: undefined } : n))
+            );
         }
     }
 
