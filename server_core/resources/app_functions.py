@@ -1,7 +1,14 @@
-from typing import TYPE_CHECKING
+import sys
+from pathlib import Path
 from datetime import datetime, timezone
 
 
+
+def app_dir_path():
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    else:
+        return Path(__file__).resolve().parent.parent.parent
 
 def get_now_date():
     return datetime.now().strftime("%Y-%m-%d")

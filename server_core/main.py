@@ -3,6 +3,8 @@ from uuid import UUID
 from fastapi import FastAPI
 from sqlmodel import SQLModel
 from contextlib import asynccontextmanager
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 
 from routers import scenarios_routers
@@ -11,6 +13,7 @@ from commands.web_commands import WebCommands
 from managers.database.db_manager import DBManager
 from resources.db_engine import async_session_maker
 from managers.configs.config_manager import ConfigManager
+from resources.app_consts import IS_PROD, PROD_FRONTEND_DIR
 from managers.workers.browser_worker_manager import BrowserWorkerManager
 from managers.workers.scenario_worker_manager import ScenarioWorkerManager
 from routers import web_systems_routers, tasks_templates_routers, app_routers
@@ -72,6 +75,8 @@ app = FastAPI(
 # --- Настройка CORS ---
 origins = [
     "http://localhost:4200",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
 ]
 
 app.add_middleware(
@@ -82,10 +87,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(app_routers.router)
-app.include_router(scenarios_routers.router)
-app.include_router(web_systems_routers.router)
-app.include_router(tasks_templates_routers.router)
+app.include_router(app_routers.router, prefix="/api")
+app.include_router(scenarios_routers.router, prefix="/api")
+app.include_router(web_systems_routers.router, prefix="/api")
+app.include_router(tasks_templates_routers.router, prefix="/api")
 
+
+if IS_PROD and PROD_FRONTEND_DIR and PROD_FRONTEND_DIR.exists():
+    app.mount("/assets", StaticFiles(directory=PROD_FRONTEND_DIR / "assets"), name="assets")
+
+    @app.get("/{full_path:path}")
+    async def serve_angular(full_path: str):
+        file_path = PROD_FRONTEND_DIR / full_path
+        if file_path.is_file():
+            return FileResponse(file_path)
+        return FileResponse(PROD_FRONTEND_DIR / "index.html")
+    
 if __name__ == "__main__":
     uvicorn.run(app, host="127.0.0.1", port=8000, reload=False)

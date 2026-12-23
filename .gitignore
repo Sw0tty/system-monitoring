@@ -2,6 +2,7 @@
 .idea/
 venv/
 dist/
+build/
 systems_configs/
 debug/
 app_data/*

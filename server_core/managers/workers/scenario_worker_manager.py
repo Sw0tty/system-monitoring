@@ -328,14 +328,12 @@ class ScenarioWorkerManager:
                 if not path:
                     return False
                 base_args[node_id] = path
-                print(os.path.exists(path))
                 return os.path.exists(path)
             case "file_with_today_date_pattern_exists":
                 file_path = data.get("path")
                 if not file_path:
                     return False
                 now = datetime.now()
-                filename_with_pattern = Path(file_path).name
                 formats = (
                     "%d_%m_%Y",
                     "%d.%m.%Y",
@@ -345,6 +343,9 @@ class ScenarioWorkerManager:
                     "%d %m %y",
                 )
                 today_variants = [now.strftime(fmt) for fmt in formats]
-                return any(date_str in filename_with_pattern.replace('$TODAY$', date_str) for date_str in today_variants)
+                equal_files_paths = [file_path.replace('$TODAY$', pattern) for pattern in today_variants]
+                existing_path = next((f_path for f_path in equal_files_paths if Path(f_path).exists()), None)
+                base_args[node_id] = existing_path
+                return True if existing_path else False
             case _:
                 return False

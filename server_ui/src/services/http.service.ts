@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, isDevMode } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams, HttpResponse } from '@angular/common/http';
 import { firstValueFrom, Observable } from 'rxjs';
 
@@ -21,10 +21,11 @@ export interface ApiResponse<T> {
 export class HttpService {
 
     private http = inject(HttpClient);
-    private baseUrl = 'http://localhost:8000';
+    private baseUrl = isDevMode() ? 'http://localhost:8000/api' : '/api';
 
-    private cleanEndpoint(endpoint: string) {
-        return endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+    private cleanEndpoint(endpoint: string): string {
+        const withSlash = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+        return withSlash.length > 1 ? withSlash.replace(/\/+$/, '') : withSlash;
     }
 
     private getFullPathEndpoint(endpoint: string) {

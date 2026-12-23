@@ -1,58 +1,90 @@
-import os
-import sys
-import time
 import argparse
+import asyncio
+import os
+import uvicorn
 import subprocess
+import sys
+import threading
+import time
 from pathlib import Path
 
 
+IS_FROZEN = getattr(sys, "frozen", False)
 
-ROOT_DIR = Path(__file__).resolve().parent
-SERVER_DIR = ROOT_DIR / "server_core"
-UI_DIR = ROOT_DIR / "server_ui"
+MEIPASS = getattr(sys, "_MEIPASS", None)
+
+BUNDLE_DIR = Path(MEIPASS) if IS_FROZEN and MEIPASS else Path(__file__).resolve().parent
+SERVER_DIR = BUNDLE_DIR / "server_core"
+UI_DIR = BUNDLE_DIR / "server_ui"
+
+# Добавляем корень и папку server_core в sys.path ДО импорта server_core.main
+for p in (str(BUNDLE_DIR), str(SERVER_DIR)):
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+# Теперь импорт пройдет без ModuleNotFoundError
+from server_core.main import app
+
+
+
+
 
 def parse_args():
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "-serve", "--backend",
-        action="store_true",
-    )
-    parser.add_argument(
-        "-ui", "--frontend",
-        action="store_true",
-    )
+    parser.add_argument("-serve", "--backend", action="store_true")
+    parser.add_argument("-ui", "--frontend", action="store_true")
+    parser.add_argument("--no-bot", action="store_true")
     return parser.parse_args()
 
+
+# --- БЛОК ДЛЯ СОБРАННОГО .EXE (БЕЗ SUBPROCESS) ---
+
+async def run_frozen_async(with_bot: bool) -> None:
+    """Запуск FastAPI (со вшитым UI) и асинхронного бота в одном event loop."""
+    config = uvicorn.Config(app, host="0.0.0.0", port=8000, reload=False)
+    server = uvicorn.Server(config)
+
+    tasks = [server.serve()]
+
+    # if with_bot:
+    #     from telebot.main import start_bot
+    #     tasks.append(start_bot())
+
+    await asyncio.gather(*tasks)
+
+
+def run_frozen(args) -> None:
+    print("🚀 Запуск itsm-worker (Релизная сборка)...")
+    print("🌐 Интерфейс доступен по адресу: http://127.0.0.1:8000")
+
+    with_bot = not args.no_bot and not (args.backend and not args.frontend)
+    
+    asyncio.run(run_frozen_async(with_bot=with_bot))
+
+
+# --- БЛОК ДЛЯ РАЗРАБОТКИ (ВАШ ТЕКУЩИЙ КОД) ---
+
 def get_python_executable() -> str:
-    """Автоматически ищет Python внутри .venv или venv, если он существует."""
     for venv_name in (".venv", "venv"):
-        if os.name == "nt":
-            venv_python = ROOT_DIR / venv_name / "Scripts" / "python.exe"
-        else:
-            venv_python = ROOT_DIR / venv_name / "bin" / "python"
+        venv_python = (
+            BUNDLE_DIR / venv_name / "Scripts" / "python.exe"
+            if os.name == "nt"
+            else BUNDLE_DIR / venv_name / "bin" / "python"
+        )
         if venv_python.exists():
             return str(venv_python)
     return sys.executable
 
+
 def run_backend_on_windows(env, python_exe):
-    print(f"🚀 Открываем консоль Backend...")
+    print("🚀 Открываем консоль Backend...")
     return subprocess.Popen(
-        [
-            "cmd",
-            "/k",
-            python_exe,
-            "-m",
-            "uvicorn",
-            "server_core.main:app",
-            "--host",
-            "0.0.0.0",
-            "--port",
-            "8000",
-        ],
-        cwd=ROOT_DIR,
+        ["cmd", "/k", python_exe, "-m", "uvicorn", "server_core.main:app", "--host", "0.0.0.0", "--port", "8000"],
+        cwd=BUNDLE_DIR,
         env=env,
         creationflags=subprocess.CREATE_NEW_CONSOLE,
     )
+
 
 def run_frontend_on_windows():
     print("🚀 Открываем консоль Frontend...")
@@ -62,29 +94,32 @@ def run_frontend_on_windows():
         creationflags=subprocess.CREATE_NEW_CONSOLE,
     )
 
-def run_bot(env, python_exe):
+
+def run_bot_on_windows(env, python_exe):
     print("🚀 Запускаем бота...")
     return subprocess.Popen(
-        [
-            "cmd",
-            "/k",
-            python_exe,
-            "telebot/main.py",
-        ],
-        cwd=ROOT_DIR,
+        ["cmd", "/k", python_exe, "telebot/main.py"],
+        cwd=BUNDLE_DIR,
         env=env,
         creationflags=subprocess.CREATE_NEW_CONSOLE,
     )
 
+
 def main():
     args = parse_args()
+
+    # Если это собранный .exe — запускаем напрямую без подпроцессов
+    if IS_FROZEN:
+        run_frozen(args)
+        return
+
+    # Ниже остается ваша логика разработки с отдельными консолями
     processes = []
     is_windows = os.name == "nt"
     python_exe = get_python_executable()
 
-    # Добавляем и корень проекта, и папку server_core в PYTHONPATH
     env = os.environ.copy()
-    python_paths = [str(ROOT_DIR), str(SERVER_DIR)]
+    python_paths = [str(BUNDLE_DIR), str(SERVER_DIR)]
     if "PYTHONPATH" in env:
         python_paths.append(env["PYTHONPATH"])
     env["PYTHONPATH"] = os.pathsep.join(python_paths)
@@ -92,35 +127,30 @@ def main():
     try:
         if is_windows:
             if not args.backend and not args.frontend:
-                backend_proc = run_backend_on_windows(env, python_exe)
-                processes.append(backend_proc)
-                bot_proc = run_bot(env, python_exe)
-                processes.append(bot_proc)
-                ui_proc = run_frontend_on_windows()
-                processes.append(ui_proc)
+                processes.append(run_backend_on_windows(env, python_exe))
+                if not args.no_bot:
+                    processes.append(run_bot_on_windows(env, python_exe))
+                processes.append(run_frontend_on_windows())
             else:
                 if args.backend:
-                    backend_proc = run_backend_on_windows(env, python_exe)
-                    processes.append(backend_proc)
+                    processes.append(run_backend_on_windows(env, python_exe))
                 if args.frontend:
-                    ui_proc = run_frontend_on_windows()
-                    processes.append(ui_proc)
-                
+                    processes.append(run_frontend_on_windows())
         else:
             print("🚀 Запуск сервисов...")
             backend_proc = subprocess.Popen(
                 [python_exe, "-m", "uvicorn", "server_core.main:app", "--reload", "--host", "0.0.0.0", "--port", "8000"],
-                cwd=ROOT_DIR,
+                cwd=BUNDLE_DIR,
                 env=env,
             )
             ui_proc = subprocess.Popen(["npm", "start"], cwd=UI_DIR)
             processes.extend([backend_proc, ui_proc])
 
-        print("\n✅ Оба окна запущены. Нажмите Ctrl+C здесь, чтобы закрыть оба окна.\n")
+        print("\n✅ Окна запущены. Нажмите Ctrl+C здесь, чтобы закрыть их.\n")
 
         while True:
             for proc in processes:
-                if proc.poll() is not None:
+                if proc and proc.poll() is not None:
                     print("\n⚠️ Одно из окон было закрыто. Завершаем работу...")
                     return
             time.sleep(0.5)
@@ -130,7 +160,7 @@ def main():
 
     finally:
         for proc in processes:
-            if proc.poll() is None:
+            if proc and proc.poll() is None:
                 if is_windows:
                     subprocess.run(
                         ["taskkill", "/F", "/T", "/PID", str(proc.pid)],

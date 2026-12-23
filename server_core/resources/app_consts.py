@@ -1,23 +1,30 @@
 import os
+import sys
 from pathlib import Path
 from dotenv import load_dotenv
+from resources.app_functions import app_dir_path
 
 
+IS_PROD = getattr(sys, "frozen", False) or os.getenv("ENV") == "prod"
+APP_DIR = app_dir_path()
 
-load_dotenv()
+MEIPASS = getattr(sys, "_MEIPASS", None)
+PROD_FRONTEND_DIR = Path(MEIPASS) / "ui_dist" if MEIPASS else None
+
+load_dotenv(dotenv_path=app_dir_path() / ".env")
 
 SYSTEMS_CONFIGS_DIR_PATH = Path(
     os.getenv("SYSTEMS_CONFIGS_DIR_PATH", "systems_configs")
 )
 
-APP_DATA_DIR_PATH = os.getenv("APP_DATA_DIR_PATH")
-if not APP_DATA_DIR_PATH:
-    APP_DATA_DIR_PATH = Path("./app_data")
-    if not os.path.exists(APP_DATA_DIR_PATH):
-        os.mkdir(APP_DATA_DIR_PATH)
+BACKEND_PORT = int(os.getenv("BACKEND_PORT", 8899))
+
+env_app_data_dir_path = os.getenv("APP_DATA_DIR_PATH")
+if env_app_data_dir_path:
+    APP_DATA_DIR_PATH = Path(env_app_data_dir_path)
+    if not APP_DATA_DIR_PATH.is_absolute():
+        APP_DATA_DIR_PATH = APP_DIR / APP_DATA_DIR_PATH
 else:
-    APP_DATA_DIR_PATH = Path(APP_DATA_DIR_PATH)
-    
-# SYSTEM_CONFIG_DIR_PATH = os.getenv("SYSTEMS_CONFIGS_DIR_PATH")
-# if (not SYSTEMS_CONFIGS_DIR_PATH):
-#     print("⚠️ Файл env не содержит ключа...")
+    APP_DATA_DIR_PATH = APP_DIR / "app_data"
+
+APP_DATA_DIR_PATH.mkdir(parents=True, exist_ok=True)

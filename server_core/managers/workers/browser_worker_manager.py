@@ -21,6 +21,7 @@ class BrowserWorkerManager:
         self._playwright = await async_playwright().start()
         self._browser = await self._playwright.chromium.launch(
             headless=self.headless,
+            channel="msedge",
             args=["--disable-dev-shm-usage", "--no-sandbox"]
         )
         return self.get_browser
