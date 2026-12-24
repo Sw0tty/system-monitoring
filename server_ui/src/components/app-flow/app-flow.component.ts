@@ -1,4 +1,4 @@
-import { Component, input, signal, OnDestroy, OnInit, effect, forwardRef, inject } from '@angular/core';
+import { Component, input, signal, OnDestroy, OnInit, effect, forwardRef, inject, Injector, afterNextRender } from '@angular/core';
 import {
     EFResizeHandleType, IRect,
     FFlowModule, FExternalItemService, FCreateConnectionEvent,
@@ -10,8 +10,9 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR, FormsModule } from '@angular/f
 import { TasksService } from '../../services/tasks.service';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzInputModule } from 'ng-zorro-antd/input';
-import { catchError, from, map, Observable, throwError } from 'rxjs';
+import { catchError, filter, from, map, Observable, throwError } from 'rxjs';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
+import { FlowNodeModalService } from './components/flow-node-modal/flow-node-modal.service';
 
 
 export type CommandFieldSchema = {
@@ -53,6 +54,8 @@ export type CommandOption = {
 })
 export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor {
 
+    private readonly injector = inject(Injector);
+    private readonly flowNodeModalService = inject(FlowNodeModalService);
     protected readonly eResizeHandleType = EFResizeHandleType;
     private bodyObserver?: MutationObserver;
     public readonly instanceId = crypto.randomUUID();
@@ -335,6 +338,27 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
         };
 
         this.nodes.update((list) => [...list, newNode]);
+
+        afterNextRender(
+            () => {
+                this.onEditFlowNodeHandler(newNode);
+            },
+            { injector: this.injector }
+        );
+    }
+
+    public onEditFlowNodeHandler(data: any): void {
+        this.flowNodeModalService.openEditModal(data)
+        .pipe(
+            filter(result => !!result)
+        )
+        .subscribe(formData => {
+            this.nodes.update((list) =>
+                list.map((node) => {
+                    return node.id === formData.id ? formData : node;
+                })
+            );
+        });
     }
 
     public onReassignConnection(event: FReassignConnectionEvent): void {
@@ -381,7 +405,7 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
 
     public onNodePointerDown(event: any, node: any): void {
         const target = event.target as HTMLElement;
-        if (target.closest('[fConnector], .port')) {
+        if (target.closest('[fConnector], .port') || target.closest('.edit-node-handler')) {
             return;
         }
         if (node.parent_id) {

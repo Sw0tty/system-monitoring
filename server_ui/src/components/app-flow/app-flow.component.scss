@@ -124,6 +124,30 @@ f-flow,
             pointer-events: none;
         }
     }
+
+    .node-type-label {
+        position: absolute;
+        top: 2px;
+        left: 6px;
+        font-size: 10px;
+    }
+
+    .node-type-color {
+        position: absolute;
+        top: -20px;
+        left: -20px;
+        width: 60px;
+        height: 60px;
+        background: radial-gradient( circle, rgba(160, 110, 215, 0.6) 0%, transparent 70%);
+    }
+
+    .edit-node-handler {
+        position: absolute;
+        top: 5px;
+        right: 7px;
+        font-size: 13px;
+        cursor: pointer;
+    }
 }
 
 ::ng-deep .f-group {

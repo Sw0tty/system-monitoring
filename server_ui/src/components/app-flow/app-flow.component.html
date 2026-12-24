@@ -88,7 +88,7 @@
                 <div fResizeHandle [fResizeHandleType]="eResizeHandleType.LEFT_BOTTOM"></div>
               </div>
             } @else {
-            <div fNode [fNodeId]="node.id" [fNodeParentId]="node?.parent_id" [fNodePosition]="node.position" (pointerdown)="onNodePointerDown($event, node)">
+            <div fNode [fNodeId]="node.id" [fNodeParentId]="node?.parent_id" [fNodePosition]="node.position" (pointerdown)="$event.button === 0 && onNodePointerDown($event, node)">
               @switch (node.type) {
                 @case ('start') {
                   <div class="f-drag-handle">
@@ -99,6 +99,9 @@
                 @case ('condition') {
                   <span fConnector fConnectorId="{{node.id}}" fConnectorType="target" class="port port-top"></span>
                   <div class="f-drag-handle f-node-condition">
+                    <div class="node-type-label">Условие</div>
+                    <div class="node-type-color"></div>
+                    <nz-icon nzType="edit" nzTheme="outline" class="edit-node-handler" (click)="onEditFlowNodeHandler(node)" />
                     {{ node.name }}
                     <div
                       (pointerdown)="$event.stopPropagation()"
@@ -159,7 +162,9 @@
                 }
                 @case ('linear') {
                   <span fConnector fConnectorId="{{node.id}}" fConnectorType="target" class="port port-top"></span>
-                  <div class="f-drag-handle f-node-linear">{{ node.name }}
+                  <div class="f-drag-handle f-node-linear">
+                    <div class="node-type-label">Действие</div>
+                    {{ node.name }}
                     <div
                       (pointerdown)="$event.stopPropagation()"
                       (mousedown)="$event.stopPropagation()"
