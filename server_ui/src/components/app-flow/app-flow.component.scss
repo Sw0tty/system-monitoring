@@ -140,14 +140,6 @@ f-flow,
         height: 60px;
         background: radial-gradient( circle, rgba(160, 110, 215, 0.6) 0%, transparent 70%);
     }
-
-    .edit-node-handler {
-        position: absolute;
-        top: 5px;
-        right: 7px;
-        font-size: 13px;
-        cursor: pointer;
-    }
 }
 
 ::ng-deep .f-group {
@@ -168,6 +160,24 @@ f-flow,
     &.f-selected {
         border-color: #3b82f6;
         box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+    }
+
+    .container-title {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        width: 95%;
+        text-wrap: nowrap;
+    }
+}
+
+::ng-deep .f-node,
+::ng-deep .f-group {
+    .edit-node-handler {
+        position: absolute;
+        top: 5px;
+        right: 7px;
+        font-size: 13px;
+        cursor: pointer;
     }
 }
 

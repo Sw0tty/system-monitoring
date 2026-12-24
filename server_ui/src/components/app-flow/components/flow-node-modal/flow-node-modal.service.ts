@@ -12,13 +12,17 @@ export class FlowNodeModalService {
     private readonly modal = inject(NzModalService);
     private readonly fb = inject(NonNullableFormBuilder);
 
-    openEditModal(data: any, requiredData?: any): Observable<any | undefined> {
+    openEditModal(node: any, requiredData?: any): Observable<any | undefined> {
         const dynamicControls: Record<string, FormControl> = {};
 
-        for (const [key, value] of Object.entries(data.data ?? {})) {
+        for (const [key, value] of Object.entries(node.data ?? {})) {
             if (key !== 'function') {
                 dynamicControls[key] = this.fb.control(value, [Validators.required]);
             }
+        }
+
+        if (node.type === 'condition' || node.type === 'linear') {
+            dynamicControls['function'] = this.fb.control(null, [Validators.required]);
         }
 
         const form = this.fb.group({
@@ -29,13 +33,12 @@ export class FlowNodeModalService {
             position: [null, []],
             size: [null, []],
             data: this.fb.group({
-                function: ['', Validators.required],
                 ...dynamicControls,
             }),
         });
 
-        if (data) {
-            form.patchValue(data);
+        if (node) {
+            form.patchValue(node);
         }
 
         const isModalReady = signal<boolean>(false);
@@ -43,7 +46,7 @@ export class FlowNodeModalService {
             nzTitle: 'Редактирование',
             nzContent: UniversalFormModalComponent,
             nzFooter: null,
-            nzWrapClassName: 'wide-modal',
+            nzWrapClassName: node.type !== 'container' ? 'wide-modal' : '',
             nzCentered: true,
             nzData: {
                 form,

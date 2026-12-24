@@ -79,7 +79,8 @@
                 class="f-node-container"
               >
                 <div class="f-drag-handle container-header">
-                  {{ node.name }}
+                  <div class="container-title">{{ node.name }}</div>
+                  <nz-icon nzType="edit" nzTheme="outline" class="edit-node-handler" (click)="onEditFlowNodeHandler(node)" />
                 </div>
                 <div fResizeHandle [fResizeHandleType]="eResizeHandleType.RIGHT"></div>
                 <div fResizeHandle [fResizeHandleType]="eResizeHandleType.LEFT"></div>

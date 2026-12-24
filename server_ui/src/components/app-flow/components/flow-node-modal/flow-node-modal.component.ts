@@ -2,7 +2,6 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { FormsModule, ReactiveFormsModule, ControlContainer, FormGroupDirective, FormGroup, FormBuilder, Validators, FormControl } from '@angular/forms';
 import { NzFormModule } from 'ng-zorro-antd/form';
-import { CdkTextareaAutosize } from '@angular/cdk/text-field';
 import { Component, inject, signal, Signal, TemplateRef, viewChild } from '@angular/core';
 import { NZ_MODAL_DATA } from 'ng-zorro-antd/modal';
 
@@ -30,7 +29,6 @@ export type CommandOption = {
 		NzFormModule,
 		ReactiveFormsModule,
 		FormsModule,
-		CdkTextareaAutosize,
 	],
 	viewProviders: [
 		{ provide: ControlContainer, useExisting: FormGroupDirective }
@@ -129,104 +127,41 @@ export class FlowNodeModalComponent {
         // ],
     };
 
-    public getNodeFields(commandsType: string, functionName?: string): CommandFieldSchema[] {
+    public getNodeFields(functionName?: string): CommandFieldSchema[] {
         if (!functionName) return [];
-        if (commandsType === 'condition') {
+        if (this.form.controls['type'].value === 'condition') {
             return this.conditionCommandsFieldsMap[functionName] ?? [];
-        } else if (commandsType === 'web') {
+        } else if (this.form.controls['type'].value === 'linear') {
             return this.webCommandsFieldsMap[functionName] ?? [];
         }
         return [];
     }
 
-    public test(modalData: any) {
-        console.log(modalData.form.controls.data);
-    }
-
-    // private buildDataGroup(
-    //     funcName: string,
-    //     existingData: Record<string, any> = {}
-    // ): FormGroup {
-    //     const fields = this.getNodeFields('condition', funcName);
+    private buildDataGroup(funcName: string): FormGroup {
+        const fields = this.getNodeFields(funcName);
         
-    //     const controls: Record<string, FormControl> = {
-    //         function: this.fb.control(funcName, Validators.required),
-    //     };
-
-    //     for (const field of fields) {
-    //     if (field.key === 'function') continue;
-
-    //     const value = existingData[field.key] ?? field.defaultValue ?? null;
-    //     const validators = field.required ? [Validators.required] : [];
-    //     controls[field.key] = this.fb.control(value, validators);
-    //     }
-
-    //     // Обновляем список полей для @for синхронно с готовностью контролов в форме
-    //     this.currentFields.set(fields);
-
-    //     return this.fb.group(controls);
-    // }
-
-    public onNodeFunctionChange(selectedFunction: string): void {
-        const fields = this.getNodeFields(selectedFunction);
-        const nextData: Record<string, any> = { function: selectedFunction };
+        const controls: Record<string, FormControl> = {
+            function: this.fb.control(funcName, Validators.required),
+        };
 
         for (const field of fields) {
-            if (field.defaultValue !== undefined) {
-                nextData[field.key] = field.defaultValue;
-            }
+            if (field.key === 'function') continue;
+            controls[field.key] = this.fb.control(null, [Validators.required]);
         }
 
-        // this.form.setControl('data', this.buildDataGroup(selectedFunction))
-
-        console.log(this.form.controls['data'])
-
-        // this.nodes.update((list) =>
-        //     list.map((node) =>
-        //         node.id === nodeId
-        //             ? { ...node, data: nextData }
-        //             : node
-        //     )
-        // );
-
-        // const dynamicControls: Record<string, FormControl> = {};
-
-        // for (const [key, value] of Object.entries(data.data ?? {})) {
-        //     if (key !== 'function') {
-        //         dynamicControls[key] = this.fb.control(value, [Validators.required]);
-        //     }
-        // }
-        
-        
-
-        // const form = this.fb.group({
-        //     id: [null, []],
-        //     parent_id: [null, []],
-        //     name: [null, [Validators.required]],
-        //     type: [null, [Validators.required]],
-        //     position: [null, []],
-        //     size: [null, []],
-        //     data: this.fb.group({
-        //         function: ['', Validators.required],
-        //         ...dynamicControls,
-        //     }),
-        // });
+        return this.fb.group(controls);
     }
 
-    public onFieldChange(nodeId: string, fieldKey: string, value: any): void {
-        // this.nodes.update((list) =>
-        //     list.map((node) =>
-        //         node.id === nodeId ?
-        //             {
-        //                 ...node,
-        //                 data: {
-        //                     ...node.data,
-        //                     [fieldKey]: value,
-        //                 },
-        //             }
-        //             : node
-        //     )
-        // );
+    public onNodeFunctionChange(selectedFunction: string): void {
+        this.form.setControl('data', this.buildDataGroup(selectedFunction))
+    }
+
+    public isNodeWithFunction() {
+        return (this.form.controls['data'] as FormGroup).contains('function')
+    }
+
+    public isNodeHaveDataKeys() {
+        return Object.keys((this.form.controls['data'] as FormGroup).controls).length > 0
     }
 
 }

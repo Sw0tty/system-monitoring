@@ -339,16 +339,18 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
 
         this.nodes.update((list) => [...list, newNode]);
 
-        afterNextRender(
-            () => {
-                this.onEditFlowNodeHandler(newNode);
-            },
-            { injector: this.injector }
-        );
+        if (newNode.type !== 'container') {
+            afterNextRender(
+                () => {
+                    this.onEditFlowNodeHandler(newNode);
+                },
+                { injector: this.injector }
+            );
+        }
     }
 
-    public onEditFlowNodeHandler(data: any): void {
-        this.flowNodeModalService.openEditModal(data)
+    public onEditFlowNodeHandler(node: FlowNode): void {
+        this.flowNodeModalService.openEditModal(node)
         .pipe(
             filter(result => !!result)
         )

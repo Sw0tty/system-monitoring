@@ -6,12 +6,14 @@
     </nz-form-control>
   </nz-form-item>
 
-  <nz-form-item>
-    <nz-form-label nzRequired>Функция ноды</nz-form-label>
-    <nz-form-control formGroupName="data">
-      <nz-select nzInputAddonBefore formControlName="function" [nzOptions]="conditionFunctions()" (ngModelChange)="onNodeFunctionChange($event)"></nz-select>
-    </nz-form-control>
-  </nz-form-item>
+  @if (isNodeWithFunction()) {
+    <nz-form-item>
+      <nz-form-label nzRequired>Функция ноды</nz-form-label>
+      <nz-form-control formGroupName="data">
+        <nz-select nzInputAddonBefore formControlName="function" [nzOptions]="conditionFunctions()" (ngModelChange)="onNodeFunctionChange($event)"></nz-select>
+      </nz-form-control>
+    </nz-form-item>
+  }
 
   <!-- <nz-form-item>
     <nz-form-label [nzRequired]="true">Наименовние</nz-form-label>
@@ -20,56 +22,49 @@
     </nz-form-control>
   </nz-form-item> -->
 
-  <nz-form-item>
-    <nz-form-control formGroupName="data">
-      @for (field of getNodeFields('condition', form.get('data.function')?.value); track field.key) {
-        <div class="node-field">
-          @switch (field.type) {
-            @case ('text') {
-              <!-- <input
-                nz-input
-                [formControlName]="field.key"
-                [title]="node.data?.[field.key]"
-                [placeholder]="field.placeholder || field.label"
-                [ngModel]="node.data?.[field.key]"
-                (ngModelChange)="onFieldChange(node.id, field.key, $event)"
-              /> -->
+  @if (isNodeHaveDataKeys()) {
+    <nz-form-item>
+      <nz-form-control formGroupName="data">
+        @for (field of getNodeFields(form.get('data.function')?.value); track field.key) {
+          <div class="node-field">
+            @switch (field.type) {
+              @case ('text') {
+                <input
+                  nz-input
+                  [formControlName]="field.key"
+                  [title]="form.get(`data.${field.key}`)?.value"
+                  [placeholder]="field.placeholder || field.label"
+                  [ngModel]="form.get(`data.${field.key}`)?.value"
+                />
+              }
+              @case ('number') {
+                <input
+                  nz-input
+                  type="number"
+                  [placeholder]="field.placeholder || field.label"
+                  [ngModel]="form.get(`data.${field.key}`)?.value ?? field?.defaultValue"
+                />
+              }
+              @case ('textarea') {
+                <textarea
+                  nz-input
+                  rows="2"
+                  [placeholder]="field.placeholder || field.label"
+                  [ngModel]="form.get(`data.${field.key}`)?.value"
+                ></textarea>
+              }
+              @case ('select') {
+                <nz-select
+                  [nzOptions]="field.options || []"
+                  [nzPlaceHolder]="field.placeholder || field.label"
+                  [ngModel]="form.get(`data.${field.key}`)?.value"
+                  style="width: 100%;"
+                ></nz-select>
+              }
             }
-            <!-- @case ('number') {
-              <input
-                nz-input
-                type="number"
-                [placeholder]="field.placeholder || field.label"
-                [ngModel]="node.data?.[field.key] ?? field?.defaultValue"
-                (ngModelChange)="onFieldChange(node.id, field.key, +$event)"
-              />
-            }
-            @case ('textarea') {
-              <textarea
-                nz-input
-                rows="2"
-                [placeholder]="field.placeholder || field.label"
-                [ngModel]="node.data?.[field.key]"
-                (ngModelChange)="onFieldChange(node.id, field.key, $event)"
-              ></textarea>
-            }
-            @case ('select') {
-              <nz-select
-                [nzOptions]="field.options || []"
-                [nzPlaceHolder]="field.placeholder || field.label"
-                [ngModel]="node.data?.[field.key]"
-                (ngModelChange)="onFieldChange(node.id, field.key, $event)"
-                style="width: 100%;"
-              ></nz-select>
-            } -->
-          }
-        </div>
-      }
-    </nz-form-control>
-  </nz-form-item>
-
-  
+          </div>
+        }
+      </nz-form-control>
+    </nz-form-item>
+  }
 </div>
-
-
-
