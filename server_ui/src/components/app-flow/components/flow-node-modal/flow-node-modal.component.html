@@ -10,7 +10,7 @@
     <nz-form-item>
       <nz-form-label nzRequired>Функция ноды</nz-form-label>
       <nz-form-control formGroupName="data">
-        <nz-select nzInputAddonBefore formControlName="function" [nzOptions]="conditionFunctions()" (ngModelChange)="onNodeFunctionChange($event)"></nz-select>
+        <nz-select nzInputAddonBefore formControlName="function" [nzOptions]="getCommands()" (ngModelChange)="onNodeFunctionChange($event)"></nz-select>
       </nz-form-control>
     </nz-form-item>
   }
@@ -34,30 +34,29 @@
                   [formControlName]="field.key"
                   [title]="form.get(`data.${field.key}`)?.value"
                   [placeholder]="field.placeholder || field.label"
-                  [ngModel]="form.get(`data.${field.key}`)?.value"
                 />
               }
               @case ('number') {
                 <input
                   nz-input
                   type="number"
+                  [formControlName]="field.key"
                   [placeholder]="field.placeholder || field.label"
-                  [ngModel]="form.get(`data.${field.key}`)?.value ?? field?.defaultValue"
                 />
               }
               @case ('textarea') {
                 <textarea
                   nz-input
                   rows="2"
+                  [formControlName]="field.key"
                   [placeholder]="field.placeholder || field.label"
-                  [ngModel]="form.get(`data.${field.key}`)?.value"
                 ></textarea>
               }
               @case ('select') {
                 <nz-select
+                  [formControlName]="field.key"
                   [nzOptions]="field.options || []"
                   [nzPlaceHolder]="field.placeholder || field.label"
-                  [ngModel]="form.get(`data.${field.key}`)?.value"
                   style="width: 100%;"
                 ></nz-select>
               }

@@ -101,62 +101,10 @@
                   <span fConnector fConnectorId="{{node.id}}" fConnectorType="target" class="port port-top"></span>
                   <div class="f-drag-handle f-node-condition">
                     <div class="node-type-label">Условие</div>
-                    <div class="node-type-color"></div>
+                    <div class="node-type-color condition-node-type"></div>
                     <nz-icon nzType="edit" nzTheme="outline" class="edit-node-handler" (click)="onEditFlowNodeHandler(node)" />
-                    {{ node.name }}
-                    <div
-                      (pointerdown)="$event.stopPropagation()"
-                      (mousedown)="$event.stopPropagation()"
-                    >
-                      <nz-select
-                        nzInputAddonBefore
-                        [nzOptions]="conditionFunctions()"
-                        [ngModel]="node.data?.function"
-                        (ngModelChange)="onNodeFunctionChange(node.id, $event)"
-                      ></nz-select>
-                      @for (field of getNodeFields('condition', node.data?.function); track field.key) {
-                        <div class="node-field">
-                          @switch (field.type) {
-                            @case ('text') {
-                              <input
-                                nz-input
-                                [title]="node.data?.[field.key]"
-                                [placeholder]="field.placeholder || field.label"
-                                [ngModel]="node.data?.[field.key]"
-                                (ngModelChange)="onFieldChange(node.id, field.key, $event)"
-                              />
-                            }
-                            @case ('number') {
-                              <input
-                                nz-input
-                                type="number"
-                                [placeholder]="field.placeholder || field.label"
-                                [ngModel]="node.data?.[field.key] ?? field?.defaultValue"
-                                (ngModelChange)="onFieldChange(node.id, field.key, +$event)"
-                              />
-                            }
-                            @case ('textarea') {
-                              <textarea
-                                nz-input
-                                rows="2"
-                                [placeholder]="field.placeholder || field.label"
-                                [ngModel]="node.data?.[field.key]"
-                                (ngModelChange)="onFieldChange(node.id, field.key, $event)"
-                              ></textarea>
-                            }
-                            @case ('select') {
-                              <nz-select
-                                [nzOptions]="field.options || []"
-                                [nzPlaceHolder]="field.placeholder || field.label"
-                                [ngModel]="node.data?.[field.key]"
-                                (ngModelChange)="onFieldChange(node.id, field.key, $event)"
-                                style="width: 100%;"
-                              ></nz-select>
-                            }
-                          }
-                        </div>
-                      }
-                    </div>
+                    <div class="node-name">{{ node.name }}</div>
+                    <div (pointerdown)="$event.stopPropagation()" (mousedown)="$event.stopPropagation()"></div>
                   </div>
                   <span fConnector fConnectorId="out-true-{{node.id}}" fConnectorType="source" [fConnectorMultiple]="false" class="port port-right port-true"></span>
                   <span fConnector fConnectorId="out-false-{{node.id}}" fConnectorType="source" [fConnectorMultiple]="false" class="port port-left port-false"></span>
@@ -165,60 +113,10 @@
                   <span fConnector fConnectorId="{{node.id}}" fConnectorType="target" class="port port-top"></span>
                   <div class="f-drag-handle f-node-linear">
                     <div class="node-type-label">Действие</div>
-                    {{ node.name }}
-                    <div
-                      (pointerdown)="$event.stopPropagation()"
-                      (mousedown)="$event.stopPropagation()"
-                    >
-                      <nz-select
-                        nzInputAddonBefore
-                        [nzOptions]="taskFunctions()"
-                        [ngModel]="node.data?.function"
-                        (ngModelChange)="onNodeFunctionChange(node.id, $event)"
-                      ></nz-select>
-                      @for (field of getNodeFields('web', node.data?.function); track field.key) {
-                        <div class="node-field">
-                          @switch (field.type) {
-                            @case ('text') {
-                              <input
-                                nz-input
-                                [title]="node.data?.[field.key]"
-                                [placeholder]="field.placeholder || field.label"
-                                [ngModel]="node.data?.[field.key]"
-                                (ngModelChange)="onFieldChange(node.id, field.key, $event)"
-                              />
-                            }
-                            @case ('number') {
-                              <input
-                                nz-input
-                                type="number"
-                                [placeholder]="field.placeholder || field.label"
-                                [ngModel]="node.data?.[field.key]"
-                                (ngModelChange)="onFieldChange(node.id, field.key, +$event)"
-                              />
-                            }
-                            @case ('textarea') {
-                              <textarea
-                                nz-input
-                                rows="2"
-                                [placeholder]="field.placeholder || field.label"
-                                [ngModel]="node.data?.[field.key]"
-                                (ngModelChange)="onFieldChange(node.id, field.key, $event)"
-                              ></textarea>
-                            }
-                            @case ('select') {
-                              <nz-select
-                                [nzOptions]="field.options || []"
-                                [nzPlaceHolder]="field.placeholder || field.label"
-                                [ngModel]="node.data?.[field.key]"
-                                (ngModelChange)="onFieldChange(node.id, field.key, $event)"
-                                style="width: 100%;"
-                              ></nz-select>
-                            }
-                          }
-                        </div>
-                      }
-                    </div>
+                    <div class="node-type-color linear-node-type"></div>
+                    <div class="node-name">{{ node.name }}</div>
+                    <nz-icon nzType="edit" nzTheme="outline" class="edit-node-handler" (click)="onEditFlowNodeHandler(node)" />
+                    <div (pointerdown)="$event.stopPropagation()" (mousedown)="$event.stopPropagation()"></div>
                   </div>
                   <span fConnector fConnectorId="out-{{node.id}}" fConnectorType="source" [fConnectorMultiple]="false" class="port port-bottom"></span>
                 }

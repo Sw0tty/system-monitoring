@@ -12,6 +12,7 @@ f-flow,
 ::ng-deep .f-node {
     position: relative;
 
+
     &:hover .f-drag-handle {
         border-color: #94a3b8;
     }
@@ -33,6 +34,8 @@ f-flow,
         padding: 12px 20px;
         cursor: grab;
         overflow: hidden;
+        display: flex;
+        flex-direction: column;
 
         &:active {
             cursor: grabbing;
@@ -129,7 +132,7 @@ f-flow,
         position: absolute;
         top: 2px;
         left: 6px;
-        font-size: 10px;
+        font-size: 8px;
     }
 
     .node-type-color {
@@ -138,20 +141,40 @@ f-flow,
         left: -20px;
         width: 60px;
         height: 60px;
+    }
+
+    .condition-node-type {
         background: radial-gradient( circle, rgba(160, 110, 215, 0.6) 0%, transparent 70%);
+    }
+
+    .linear-node-type {
+        background: radial-gradient( circle, rgba(114, 215, 110, 0.6) 0%, transparent 70%);
+    }
+
+    .node-name {
+        font-size: 10px;
+        line-height: 14px;
+        margin-top: 5px;
+        overflow: hidden;
+        height: 100%;
+
+        
+        // Плавно растворяем текст в самом низу (последние ~20px)
+        -webkit-mask-image: linear-gradient(to bottom, #000 75%, transparent 100%);
+        mask-image: linear-gradient(to bottom, #000 75%, transparent 100%);
     }
 }
 
 ::ng-deep .f-group {
     position: relative;
-        padding: 0;
-        color: #1e293b;
-        background: #ffffff;
-        border-radius: 8px;
-        border: 2px dashed rgba(0, 0, 0, 0.25);
-        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
-        transition: border-color 0.15s ease, box-shadow 0.15s ease;
-        padding: 12px 20px;
+    padding: 0;
+    color: #1e293b;
+    background: #ffffff;
+    border-radius: 8px;
+    border: 2px dashed rgba(0, 0, 0, 0.25);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    padding: 12px 20px;
 
     &:hover {
         border-color: #94a3b8;
@@ -383,13 +406,14 @@ f-flow,
     }
 }
 
-.f-node-linear {
-    min-width: 200px;
-    padding: 10px;
-}
-
+.f-node-linear,
 .f-node-condition {
-    width: 200px;
+    width: 150px;
+    min-width: 150px;
+    max-width: 150px;
+    height: 80px;
+    min-height: 80px;
+    max-height: 80px;
     padding: 10px;
 }
 
@@ -398,13 +422,4 @@ f-flow,
     left: 10px;
     bottom: 10px;
     z-index: 100;
-}
-
-.web-command-block {
-    position: absolute;
-    width: 70px;
-    height: 70px;
-    top: -30px;
-    right: -30px;
-    background: radial-gradient(circle, #a046f999 0%, transparent 70%);
 }

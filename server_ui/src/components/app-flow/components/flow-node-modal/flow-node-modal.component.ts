@@ -21,6 +21,10 @@ export type CommandOption = {
     fields?: CommandFieldSchema[];
 };
 
+export type NodeCommands = {
+    webCommands: any;
+}
+
 @Component({
 	selector: 'flow-node-modal',
 	imports: [
@@ -39,10 +43,11 @@ export type CommandOption = {
 export class FlowNodeModalComponent {
 
     private readonly fb = inject(FormBuilder);
-	private readonly modalData = inject<{ isModalReady?: Signal<boolean>, form: FormGroup }>(NZ_MODAL_DATA, { optional: true });
+	private readonly modalData = inject<{ isModalReady?: Signal<boolean>, form: FormGroup, commands: NodeCommands }>(NZ_MODAL_DATA, { optional: true });
 	readonly formFieldsTpl = viewChild.required<TemplateRef<any>>('formFields');
 	readonly isModalReady = this.modalData?.isModalReady ?? signal(true);
     public form = this.modalData!.form;
+    public commands = this.modalData!.commands;
 
     public conditionFunctions = signal<{ label: string; value: any }[]>([
         { label: 'URL содержит', value: 'url_contains' },
@@ -126,6 +131,14 @@ export class FlowNodeModalComponent {
         //     { key: 'url', label: '', type: 'text', placeholder: 'https://example.com' },
         // ],
     };
+
+    public getCommands() {
+        if (this.form.controls['type'].value === 'condition') {
+            return this.conditionFunctions();
+        } else if (this.form.controls['type'].value === 'linear') {
+            return this.commands.webCommands;
+        }
+    }
 
     public getNodeFields(functionName?: string): CommandFieldSchema[] {
         if (!functionName) return [];

@@ -12,7 +12,7 @@ export class FlowNodeModalService {
     private readonly modal = inject(NzModalService);
     private readonly fb = inject(NonNullableFormBuilder);
 
-    openEditModal(node: any, requiredData?: any): Observable<any | undefined> {
+    openEditModal(node: any, commands: { webCommands: any }, requiredData?: any): Observable<any | undefined> {
         const dynamicControls: Record<string, FormControl> = {};
 
         for (const [key, value] of Object.entries(node.data ?? {})) {
@@ -46,12 +46,12 @@ export class FlowNodeModalService {
             nzTitle: 'Редактирование',
             nzContent: UniversalFormModalComponent,
             nzFooter: null,
-            nzWrapClassName: node.type !== 'container' ? 'wide-modal' : '',
             nzCentered: true,
             nzData: {
                 form,
                 component: FlowNodeModalComponent,
-                isModalReady
+                isModalReady,
+                commands,
             }
         });
 
