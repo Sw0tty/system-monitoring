@@ -1,9 +1,12 @@
+import { KeyValuePipe } from '@angular/common';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { FormsModule, ReactiveFormsModule, ControlContainer, FormGroupDirective, FormGroup, FormBuilder, Validators, FormControl } from '@angular/forms';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { Component, inject, signal, Signal, TemplateRef, viewChild } from '@angular/core';
 import { NZ_MODAL_DATA } from 'ng-zorro-antd/modal';
+import { NzSpaceModule } from 'ng-zorro-antd/space';
+import { NzButtonComponent } from 'ng-zorro-antd/button';
 
 
 export type CommandFieldSchema = {
@@ -33,6 +36,9 @@ export type NodeCommands = {
 		NzFormModule,
 		ReactiveFormsModule,
 		FormsModule,
+        KeyValuePipe,
+        NzSpaceModule,
+        NzButtonComponent,
 	],
 	viewProviders: [
 		{ provide: ControlContainer, useExisting: FormGroupDirective }
@@ -132,19 +138,23 @@ export class FlowNodeModalComponent {
         // ],
     };
 
+    public getNodeType() {
+        return this.form.controls['type'].value;
+    }
+
     public getCommands() {
-        if (this.form.controls['type'].value === 'condition') {
+        if (this.getNodeType() === 'condition') {
             return this.conditionFunctions();
-        } else if (this.form.controls['type'].value === 'linear') {
+        } else if (this.getNodeType() === 'linear') {
             return this.commands.webCommands;
         }
     }
 
     public getNodeFields(functionName?: string): CommandFieldSchema[] {
         if (!functionName) return [];
-        if (this.form.controls['type'].value === 'condition') {
+        if (this.getNodeType() === 'condition') {
             return this.conditionCommandsFieldsMap[functionName] ?? [];
-        } else if (this.form.controls['type'].value === 'linear') {
+        } else if (this.getNodeType() === 'linear') {
             return this.webCommandsFieldsMap[functionName] ?? [];
         }
         return [];
@@ -166,15 +176,33 @@ export class FlowNodeModalComponent {
     }
 
     public onNodeFunctionChange(selectedFunction: string): void {
-        this.form.setControl('data', this.buildDataGroup(selectedFunction))
+        this.form.setControl('data', this.buildDataGroup(selectedFunction));
     }
 
     public isNodeWithFunction() {
-        return (this.form.controls['data'] as FormGroup).contains('function')
+        return (this.form.controls['data'] as FormGroup).contains('function');
     }
 
     public isNodeHaveDataKeys() {
         return Object.keys((this.form.controls['data'] as FormGroup).controls).length > 0
+    }
+
+    public get dataGroup(): FormGroup {
+        return this.form.get('data') as FormGroup;
+    }
+
+    public addConstToNode(): void {
+        const dataFormGroup = this.form.controls['data'] as FormGroup;
+        const constFormGroup = this.fb.group({
+            'label': this.fb.control(null, Validators.required),
+            'value': this.fb.control(null, Validators.required),
+        });
+        dataFormGroup.addControl(`const-${Date.now()}`, constFormGroup);
+    }
+
+    public deleteConstFromNode(constId: string): void {
+        const dataFormGroup = this.form.controls['data'] as FormGroup;
+        dataFormGroup.removeControl(constId);
     }
 
 }

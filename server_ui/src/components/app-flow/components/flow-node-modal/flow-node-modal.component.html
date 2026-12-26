@@ -22,7 +22,7 @@
     </nz-form-control>
   </nz-form-item> -->
 
-  @if (isNodeHaveDataKeys()) {
+  @if (isNodeHaveDataKeys() && getNodeType() !== 'constants') {
     <nz-form-item>
       <nz-form-control formGroupName="data">
         @for (field of getNodeFields(form.get('data.function')?.value); track field.key) {
@@ -65,5 +65,35 @@
         }
       </nz-form-control>
     </nz-form-item>
+  }
+
+  @if (isNodeHaveDataKeys() && getNodeType() === 'constants') {
+    <nz-form-item class="node-consts-container">
+      <nz-form-control formGroupName="data">
+        @for (item of dataGroup.controls | keyvalue; track item.key) {
+          <div [formGroupName]="item.key" class="node-field">
+            <nz-space-compact [style.width.%]="100">
+              <input
+                nz-input
+                nzVariant="borderless"
+                formControlName="label"
+                [title]="form.get(`data.${item.key}.label`)?.value ?? ''"
+                placeholder="Имя константы"
+              />
+              <button nz-button type="button" nzType="default" nzDanger (click)="deleteConstFromNode(item.key)">Delete</button>
+            </nz-space-compact>
+            
+            <input
+              nz-input
+              formControlName="value"
+              [title]="form.get(`data.${item.key}.value`)?.value ?? ''"
+              placeholder="Значение"
+            />
+          </div>
+        }
+      </nz-form-control>
+    </nz-form-item>
+
+    <button nz-button type="button" nzType="default" (click)="addConstToNode()" nzBlock class="add-const-btn">Добавить переменную</button>
   }
 </div>

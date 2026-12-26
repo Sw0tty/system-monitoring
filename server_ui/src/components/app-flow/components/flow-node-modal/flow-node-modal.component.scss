@@ -1,3 +1,26 @@
 :host {
     width: 100%;
 }
+
+::ng-deep .node-edit-modal {
+    .ant-modal-content {
+        max-height: 60vh;
+    }
+}
+
+::ng-deep .node-consts-container {
+    .ant-form-item-control-input-content {
+        display: flex;
+        flex-direction: column;
+        row-gap: 15px;
+    }
+}
+
+.node-consts-container {
+    overflow: auto;
+    max-height: 300px;
+}
+
+.add-const-btn {
+    margin-bottom: 24px;
+}

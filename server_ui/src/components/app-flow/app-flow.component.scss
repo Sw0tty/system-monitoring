@@ -151,15 +151,16 @@ f-flow,
         background: radial-gradient( circle, rgba(114, 215, 110, 0.6) 0%, transparent 70%);
     }
 
+    .constants-node-type {
+        background: radial-gradient( circle, rgba(110, 194, 215, 0.6) 0%, transparent 70%);
+    }
+
     .node-name {
         font-size: 10px;
         line-height: 14px;
         margin-top: 5px;
         overflow: hidden;
         height: 100%;
-
-        
-        // Плавно растворяем текст в самом низу (последние ~20px)
         -webkit-mask-image: linear-gradient(to bottom, #000 75%, transparent 100%);
         mask-image: linear-gradient(to bottom, #000 75%, transparent 100%);
     }
@@ -407,7 +408,8 @@ f-flow,
 }
 
 .f-node-linear,
-.f-node-condition {
+.f-node-condition,
+.f-node-constants {
     width: 150px;
     min-width: 150px;
     max-width: 150px;

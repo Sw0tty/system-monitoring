@@ -15,7 +15,7 @@ export type FlowNode = {
         width: number,
         height: number,
     } | undefined;
-    type: 'start' | 'linear' | 'condition' | 'container' | 'reference';
+    type: 'start' | 'linear' | 'condition' | 'container' | 'constants' | 'reference';
     data: {
         function?: string;
         [key: string]: any;

@@ -26,6 +26,9 @@
     <div fExternalItem [fExternalItemId]="'container-action-' + instanceId" [fData]="{ type: 'container', name: 'Контейнер' }" class="palette-item">
       Контейнер
     </div>
+    <div fExternalItem [fExternalItemId]="'constants-action-' + instanceId" [fData]="{ type: 'constants', name: 'Константы' }" class="palette-item">
+      Константы
+    </div>
     <!-- <div fExternalItem [fExternalItemId]="'reference-action-' + instanceId" [fData]="{ type: 'reference', name: 'Шаблон действий' }" class="palette-item">
       Шаблон действий
     </div> -->
@@ -119,6 +122,15 @@
                     <div (pointerdown)="$event.stopPropagation()" (mousedown)="$event.stopPropagation()"></div>
                   </div>
                   <span fConnector fConnectorId="out-{{node.id}}" fConnectorType="source" [fConnectorMultiple]="false" class="port port-bottom"></span>
+                }
+                @case ('constants') {
+                  <div class="f-drag-handle f-node-constants">
+                    <div class="node-type-label">Константы</div>
+                    <div class="node-type-color constants-node-type"></div>
+                    <div class="node-name">{{ node.name }}</div>
+                    <nz-icon nzType="edit" nzTheme="outline" class="edit-node-handler" (click)="onEditFlowNodeHandler(node)" />
+                    <div (pointerdown)="$event.stopPropagation()" (mousedown)="$event.stopPropagation()"></div>
+                  </div>
                 }
               }
             </div>

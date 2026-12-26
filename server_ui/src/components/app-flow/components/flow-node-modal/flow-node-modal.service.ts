@@ -1,5 +1,5 @@
 import { inject, Injectable, signal } from "@angular/core";
-import { FormControl, NonNullableFormBuilder, Validators } from "@angular/forms";
+import { FormControl, FormGroup, NonNullableFormBuilder, Validators } from "@angular/forms";
 import { NzModalService } from "ng-zorro-antd/modal";
 import { Observable, take } from "rxjs";
 import { FlowNodeModalComponent } from "./flow-node-modal.component";
@@ -13,10 +13,17 @@ export class FlowNodeModalService {
     private readonly fb = inject(NonNullableFormBuilder);
 
     openEditModal(node: any, commands: { webCommands: any }, requiredData?: any): Observable<any | undefined> {
-        const dynamicControls: Record<string, FormControl> = {};
+        const dynamicControls: Record<string, FormControl | FormGroup> = {};
 
         for (const [key, value] of Object.entries(node.data ?? {})) {
-            if (key !== 'function') {
+            if (node.type === 'constants') {
+                const constValue = value as { label: string, value: string };
+                const constFormGroup = this.fb.group({
+                    'label': this.fb.control(constValue.label, Validators.required),
+                    'value': this.fb.control(constValue.value, Validators.required),
+                });
+                dynamicControls[key] = constFormGroup;
+            } else if (key !== 'function') {
                 dynamicControls[key] = this.fb.control(value, [Validators.required]);
             }
         }
@@ -47,6 +54,7 @@ export class FlowNodeModalService {
             nzContent: UniversalFormModalComponent,
             nzFooter: null,
             nzCentered: true,
+            nzWrapClassName: 'node-edit-modal',
             nzData: {
                 form,
                 component: FlowNodeModalComponent,
