@@ -20,7 +20,7 @@ class FlowNodeModel(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid4()))
     parent_id: str | None = None
     name: str
-    type: str # "start", "linear", "condition", "loop"
+    type: str # "start", "linear", "condition", "container", "constants", "reference"
     position: FlowNodePositionModel
     size: FlowNodeSizeModel | None = None
     data: dict[str, Any] = {}

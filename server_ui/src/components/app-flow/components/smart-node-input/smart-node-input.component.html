@@ -1,0 +1,38 @@
+<nz-space-compact nzBlock>
+  @if (state(); as current) {
+    @if (current.type === 'literal') {
+      <input
+        nz-input
+        [ngModel]="current.value"
+        (ngModelChange)="updateLiteral($event)"
+        (blur)="onTouched()"
+        [disabled]="isDisabled()"
+        [placeholder]="placeholder()"
+      />
+    } @else {
+      <nz-select
+        [ngModel]="current.key"
+        [nzOptions]="constants()"
+        (ngModelChange)="updateConstant($event)"
+        (nzBlur)="onTouched()"
+        [nzDisabled]="isDisabled()"
+        nzShowSearch
+        nzPlaceHolder="Выберите константу"
+        style="width: 100%"
+      >
+      </nz-select>
+    }
+  }
+
+  <button
+    type="button"
+    nz-button
+    nzType="default"
+    [disabled]="isDisabled()"
+    (click)="toggleMode()"
+    nz-tooltip
+    [nzTooltipTitle]="state().type === 'literal' ? 'Выбрать константу' : 'Ввести вручную'"
+  >
+    <span nz-icon [nzType]="state().type === 'literal' ? 'edit' : 'database'"></span>
+  </button>
+</nz-space-compact>

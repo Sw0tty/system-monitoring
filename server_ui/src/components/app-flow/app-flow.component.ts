@@ -248,7 +248,12 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
     }
 
     public onEditFlowNodeHandler(node: FlowNode, isNew?: boolean): void {
-        this.flowNodeModalService.openEditModal(node, { webCommands: this.taskFunctions() })
+        const constNodesData = this.nodes().filter((n) => n.type === 'constants').flatMap((filteredNode) => Object.entries<{ label: string, value: string }>(filteredNode.data));
+        const constants = [];
+        for (let [key, value] of constNodesData) {
+            constants.push({ label: value.label, value: key });
+        }
+        this.flowNodeModalService.openEditModal(node, { commands: { webCommands: this.taskFunctions() }, scenarioConstants: constants })
         .subscribe(formData => {
             if (isNew && !formData) {
                 this.nodes.update((list) => list.filter((n) => node.id !== n.id));

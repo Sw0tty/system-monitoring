@@ -3,6 +3,10 @@
 }
 
 ::ng-deep .node-edit-modal {
+    .ant-modal {
+        width: 40vw !important;
+    }
+    
     .ant-modal-content {
         max-height: 60vh;
     }

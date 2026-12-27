@@ -12,15 +12,16 @@ export class FlowNodeModalService {
     private readonly modal = inject(NzModalService);
     private readonly fb = inject(NonNullableFormBuilder);
 
-    openEditModal(node: any, commands: { webCommands: any }, requiredData?: any): Observable<any | undefined> {
+    openEditModal(node: any, nodeAdditionalData: {
+        commands: { webCommands: any }, scenarioConstants: { label: string, value: string }[]
+    }, requiredData?: any): Observable<any | undefined> {
         const dynamicControls: Record<string, FormControl | FormGroup> = {};
 
-        for (const [key, value] of Object.entries(node.data ?? {})) {
+        for (const [key, value] of Object.entries<{ label: string, value: string }>(node.data ?? {})) {
             if (node.type === 'constants') {
-                const constValue = value as { label: string, value: string };
                 const constFormGroup = this.fb.group({
-                    'label': this.fb.control(constValue.label, Validators.required),
-                    'value': this.fb.control(constValue.value, Validators.required),
+                    'label': this.fb.control(value.label, Validators.required),
+                    'value': this.fb.control(value.value, Validators.required),
                 });
                 dynamicControls[key] = constFormGroup;
             } else if (key !== 'function') {
@@ -59,7 +60,7 @@ export class FlowNodeModalService {
                 form,
                 component: FlowNodeModalComponent,
                 isModalReady,
-                commands,
+                ...nodeAdditionalData
             }
         });
 

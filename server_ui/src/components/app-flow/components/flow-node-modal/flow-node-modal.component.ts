@@ -7,6 +7,9 @@ import { Component, inject, signal, Signal, TemplateRef, viewChild } from '@angu
 import { NZ_MODAL_DATA } from 'ng-zorro-antd/modal';
 import { NzSpaceModule } from 'ng-zorro-antd/space';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
+import { SmartNodeInputComponent } from '../smart-node-input/smart-node-input.component';
+import { NzDropdownModule } from 'ng-zorro-antd/dropdown';
+import { NzIconModule } from 'ng-zorro-antd/icon';
 
 
 export type CommandFieldSchema = {
@@ -39,6 +42,9 @@ export type NodeCommands = {
         KeyValuePipe,
         NzSpaceModule,
         NzButtonComponent,
+        SmartNodeInputComponent,
+        NzDropdownModule,
+        NzIconModule,
 	],
 	viewProviders: [
 		{ provide: ControlContainer, useExisting: FormGroupDirective }
@@ -49,11 +55,12 @@ export type NodeCommands = {
 export class FlowNodeModalComponent {
 
     private readonly fb = inject(FormBuilder);
-	private readonly modalData = inject<{ isModalReady?: Signal<boolean>, form: FormGroup, commands: NodeCommands }>(NZ_MODAL_DATA, { optional: true });
+	private readonly modalData = inject<{ isModalReady?: Signal<boolean>, form: FormGroup, commands: NodeCommands, scenarioConstants: { label: string, value: string }[] }>(NZ_MODAL_DATA, { optional: true });
 	readonly formFieldsTpl = viewChild.required<TemplateRef<any>>('formFields');
 	readonly isModalReady = this.modalData?.isModalReady ?? signal(true);
     public form = this.modalData!.form;
     public commands = this.modalData!.commands;
+    public scenarioConstants = this.modalData!.scenarioConstants;
 
     public conditionFunctions = signal<{ label: string; value: any }[]>([
         { label: 'URL содержит', value: 'url_contains' },
@@ -68,20 +75,20 @@ export class FlowNodeModalComponent {
 
     public readonly conditionCommandsFieldsMap: Record<string, CommandFieldSchema[]> = {
         url_contains: [
-            { key: 'expected_value', label: '', type: 'text', placeholder: 'Строка' }
+            { key: 'expected_value', label: 'Искомая строка', type: 'text', placeholder: 'Строка' }
         ],
         exists: [
-            { key: 'selector', label: '', type: 'text', placeholder: '#items-container' }
+            { key: 'selector', label: 'CSS селектор', type: 'text', placeholder: '#items-container' }
         ],
         visible: [
-            { key: 'selector', label: '', type: 'text', placeholder: '#items-container' }
+            { key: 'selector', label: 'CSS селектор', type: 'text', placeholder: '#items-container' }
         ],
         contains_class: [
-            { key: 'selector', label: '', type: 'text', placeholder: '#items-container' },
+            { key: 'selector', label: 'CSS селектор', type: 'text', placeholder: '#items-container' },
             { key: 'class_name', label: '', type: 'text', placeholder: 'Наименование класса' },
         ],
         element_with_id: [
-            { key: 'selector', label: '', type: 'text', placeholder: '#items-container' },
+            { key: 'selector', label: 'CSS селектор', type: 'text', placeholder: '#items-container' },
             { key: 'id_name', label: '', type: 'text', placeholder: 'Наименование id' },
         ],
         element_with_text: [

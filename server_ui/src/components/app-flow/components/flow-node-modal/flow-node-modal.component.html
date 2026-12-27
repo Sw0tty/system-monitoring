@@ -26,13 +26,22 @@
     <nz-form-item>
       <nz-form-control formGroupName="data">
         @for (field of getNodeFields(form.get('data.function')?.value); track field.key) {
+          <smart-node-input
+            [formControlName]="field.key"
+            [constants]="scenarioConstants"
+            [required]="true"
+            [inputType]="field.type"
+          >
+          </smart-node-input>
+        }
+        <!-- @for (field of getNodeFields(form.get('data.function')?.value); track field.key) {
           <div class="node-field">
             @switch (field.type) {
               @case ('text') {
                 <input
                   nz-input
                   [formControlName]="field.key"
-                  [title]="form.get(`data.${field.key}`)?.value"
+                  [title]="form.get(`data.${field.key}`)?.value ?? ''"
                   [placeholder]="field.placeholder || field.label"
                 />
               }
@@ -62,12 +71,12 @@
               }
             }
           </div>
-        }
+        } -->
       </nz-form-control>
     </nz-form-item>
   }
 
-  @if (isNodeHaveDataKeys() && getNodeType() === 'constants') {
+  @if (getNodeType() === 'constants') {
     <nz-form-item class="node-consts-container">
       <nz-form-control formGroupName="data">
         @for (item of dataGroup.controls | keyvalue; track item.key) {
@@ -80,6 +89,26 @@
                 [title]="form.get(`data.${item.key}.label`)?.value ?? ''"
                 placeholder="Имя константы"
               />
+              <!-- @if () {
+                TODO
+                <button nz-button nz-dropdown [nzDropdownMenu]="menu">
+                  Используется
+                  <nz-icon nzType="down" />
+                </button>
+                <nz-dropdown-menu #menu="nzDropdownMenu">
+                  <ul nz-menu>
+                    <li nz-menu-item>
+                      <a>1st item</a>
+                    </li>
+                    <li nz-menu-item>
+                      <a>2nd item</a>
+                    </li>
+                    <li nz-menu-item>
+                      <a>3rd item</a>
+                    </li>
+                  </ul>
+                </nz-dropdown-menu>
+              } -->
               <button nz-button type="button" nzType="default" nzDanger (click)="deleteConstFromNode(item.key)">Delete</button>
             </nz-space-compact>
             

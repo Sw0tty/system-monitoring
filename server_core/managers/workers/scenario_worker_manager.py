@@ -129,14 +129,13 @@ class ScenarioWorkerManager:
             await context.close()
             self._active_scenarios.pop(key, None)
 
-    async def execute_web_command(self, page: Page, context: BrowserContext, task: dict[str, str], base_args: dict[str, str], scope: Page | Locator | None = None):
-        function = task.get('function', '-not-passed-function-code-')
+    async def execute_web_command(self, page: Page, context: BrowserContext, command_data: dict[str, Any], base_args: dict[str, str], scope: Page | Locator | None = None):
+        function = command_data.get('function', '-not-passed-function-code-')
         cmd = self.web_commands.get_command(function)
         if not cmd:
             raise ValueError(f"Неизвестная команда: {function}")
 
-        # Собираем аргументы, добавляя _scope (если команда умеет искать внутри элемента цикла)
-        args = {**task, **base_args, "_scope": scope or page}
+        args = {**command_data, **base_args, "_scope": scope or page}
         await cmd.func(page, context, args)
 
     # TODO
@@ -162,10 +161,12 @@ class ScenarioWorkerManager:
             edge.source: edge.target for edge in flow.edges
         }
 
+        nodes_with_consts = [node for node in flow.nodes if node.type == "constants"]
+        for node in nodes_with_consts:
+            for key, value in node.data.items():
+                base_args[key] = value['value']
+
         start_node = next((n for n in flow.nodes if n.type == "start"), None)
-        # if not start_node:
-        #     targets = {edge.target for edge in flow.edges}
-        #     start_node = next((n for n in flow.nodes if n.id not in targets), None)
 
         if not start_node:
             return
@@ -210,6 +211,17 @@ class ScenarioWorkerManager:
                 node, page, context, scope, nodes_map, edges_map, base_args, steps_counter, max_steps
             )
 
+    def _resolve_node_data(self, node_data: dict[str, Any], base_args: dict[str, Any]) -> dict[str, Any]:
+        resolved_data = {}
+        for key, value in node_data.items():
+            if key == 'function':
+                resolved_data[key] = value
+            elif value['type'] == 'literal':
+                resolved_data[key] = value['value']
+            elif value['type'] == 'constant':
+                resolved_data[key] = base_args[value['key']]
+        return resolved_data
+
     async def _execute_node(
         self,
         node: FlowNodeModel,
@@ -228,11 +240,11 @@ class ScenarioWorkerManager:
             return edges_map.get('out-start-node', 'default')
 
         elif node.type == "linear":
-            await self.execute_web_command(page, context, node.data, base_args, scope)
+            await self.execute_web_command(page, context, self._resolve_node_data(node.data, base_args), base_args, scope)
             return edges_map.get(f"out-{node.id}", 'default')
 
         elif node.type == "condition":
-            is_passed = await self._check_node_condition(node.id, node.data, page, base_args, scope)
+            is_passed = await self._check_node_condition(node.id, self._resolve_node_data(node.data, base_args), page, base_args, scope)
             return edges_map.get(f"out-true-{node.id}", 'default') if is_passed else edges_map.get(f"out-false-{node.id}", 'default')
 
         # elif node.type == "loop":
