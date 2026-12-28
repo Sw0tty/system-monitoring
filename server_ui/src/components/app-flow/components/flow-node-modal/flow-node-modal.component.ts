@@ -10,6 +10,7 @@ import { NzButtonComponent } from 'ng-zorro-antd/button';
 import { SmartNodeInputComponent } from '../smart-node-input/smart-node-input.component';
 import { NzDropdownModule } from 'ng-zorro-antd/dropdown';
 import { NzIconModule } from 'ng-zorro-antd/icon';
+import { FlowNode } from '../../../../types/flow.type';
 
 
 export type CommandFieldSchema = {
@@ -29,6 +30,15 @@ export type CommandOption = {
 
 export type NodeCommands = {
     webCommands: any;
+}
+
+export type ModalData = {
+    isModalReady?: Signal<boolean>;
+    form: FormGroup;
+    commands: NodeCommands;
+    scenarioConstants?: { label: string, value: string }[];
+    usedConstsInNodes?: Signal<{ [key: string]: FlowNode[] }>;
+    editNodeHandler?: any;
 }
 
 @Component({
@@ -55,12 +65,14 @@ export type NodeCommands = {
 export class FlowNodeModalComponent {
 
     private readonly fb = inject(FormBuilder);
-	private readonly modalData = inject<{ isModalReady?: Signal<boolean>, form: FormGroup, commands: NodeCommands, scenarioConstants: { label: string, value: string }[] }>(NZ_MODAL_DATA, { optional: true });
+	private readonly modalData = inject<ModalData>(NZ_MODAL_DATA, { optional: true });
 	readonly formFieldsTpl = viewChild.required<TemplateRef<any>>('formFields');
 	readonly isModalReady = this.modalData?.isModalReady ?? signal(true);
     public form = this.modalData!.form;
     public commands = this.modalData!.commands;
-    public scenarioConstants = this.modalData!.scenarioConstants;
+    public scenarioConstants = this.modalData?.scenarioConstants;
+    public usedConstsInNodes = this.modalData?.usedConstsInNodes;
+    public editNodeHandler = this.modalData?.editNodeHandler;
 
     public conditionFunctions = signal<{ label: string; value: any }[]>([
         { label: 'URL содержит', value: 'url_contains' },
@@ -210,6 +222,17 @@ export class FlowNodeModalComponent {
     public deleteConstFromNode(constId: string): void {
         const dataFormGroup = this.form.controls['data'] as FormGroup;
         dataFormGroup.removeControl(constId);
+    }
+
+    public constantUsedInNodes(constId: string): boolean {
+        return !!this.usedConstsInNodes && !!this.usedConstsInNodes()[constId];
+    }
+
+    public getNodesWithConstant(constId: string) {
+        if (!!this.usedConstsInNodes) {
+            return this.usedConstsInNodes()[constId]
+        }
+        return [];
     }
 
 }

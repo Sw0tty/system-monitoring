@@ -1,4 +1,4 @@
-import { Component, input, signal, OnDestroy, OnInit, effect, forwardRef, inject, Injector, afterNextRender } from '@angular/core';
+import { Component, input, signal, OnDestroy, OnInit, effect, forwardRef, inject, Injector, afterNextRender, computed } from '@angular/core';
 import {
     EFResizeHandleType, IRect,
     FFlowModule, FExternalItemService, FCreateConnectionEvent,
@@ -75,6 +75,7 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
     private onChange: (value: Flow) => void = () => {};
     private onTouched: () => void = () => {};
     private isWritingFromForm = false;
+    public nodesWithConstants = computed(() => this.getNodesWithConstants());
 
     constructor() {
         effect(() => {
@@ -247,13 +248,34 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
         }
     }
 
+    public getNodesWithConstants(): Record<string, FlowNode[]> {
+        const nodesWithConstants: Record<string, FlowNode[]> = {};
+
+        for (const node of this.nodes()) {
+            if (node.type === 'constants' || !node.data) continue;
+            for (const [pKey, paramValue] of Object.entries(node.data)) {
+                if (pKey === 'function') continue;
+                if (paramValue?.type === 'constant' && paramValue.key) {
+                    const constKey = paramValue.key;
+                    if (!nodesWithConstants[constKey]) {
+                        nodesWithConstants[constKey] = [];
+                    }
+                    if (!nodesWithConstants[constKey].includes(node)) {
+                        nodesWithConstants[constKey].push(node);
+                    }
+                }
+            }
+        }
+        return nodesWithConstants;
+    }
+
     public onEditFlowNodeHandler(node: FlowNode, isNew?: boolean): void {
         const constNodesData = this.nodes().filter((n) => n.type === 'constants').flatMap((filteredNode) => Object.entries<{ label: string, value: string }>(filteredNode.data));
         const constants = [];
         for (let [key, value] of constNodesData) {
             constants.push({ label: value.label, value: key });
         }
-        this.flowNodeModalService.openEditModal(node, { commands: { webCommands: this.taskFunctions() }, scenarioConstants: constants })
+        this.flowNodeModalService.openEditModal(node, { editNodeHandler: (n: any) => this.onEditFlowNodeHandler(n), usedConstsInNodes: this.nodesWithConstants, commands: { webCommands: this.taskFunctions() }, scenarioConstants: constants })
         .subscribe(formData => {
             if (isNew && !formData) {
                 this.nodes.update((list) => list.filter((n) => node.id !== n.id));

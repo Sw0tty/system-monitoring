@@ -28,7 +28,7 @@
         @for (field of getNodeFields(form.get('data.function')?.value); track field.key) {
           <smart-node-input
             [formControlName]="field.key"
-            [constants]="scenarioConstants"
+            [constants]="scenarioConstants ?? []"
             [required]="true"
             [inputType]="field.type"
           >
@@ -89,27 +89,23 @@
                 [title]="form.get(`data.${item.key}.label`)?.value ?? ''"
                 placeholder="Имя константы"
               />
-              <!-- @if () {
-                TODO
-                <button nz-button nz-dropdown [nzDropdownMenu]="menu">
+              @if (constantUsedInNodes(item.key)) {
+                <button type="button" nz-button nz-dropdown [nzDropdownMenu]="menu">
                   Используется
                   <nz-icon nzType="down" />
                 </button>
                 <nz-dropdown-menu #menu="nzDropdownMenu">
                   <ul nz-menu>
-                    <li nz-menu-item>
-                      <a>1st item</a>
-                    </li>
-                    <li nz-menu-item>
-                      <a>2nd item</a>
-                    </li>
-                    <li nz-menu-item>
-                      <a>3rd item</a>
-                    </li>
+                    @for (node of getNodesWithConstant(item.key); track node.id) {
+                      <li nz-menu-item (click)="editNodeHandler(node)">
+                        {{ node.name }}
+                      </li>
+                    }
                   </ul>
                 </nz-dropdown-menu>
-              } -->
-              <button nz-button type="button" nzType="default" nzDanger (click)="deleteConstFromNode(item.key)">Delete</button>
+              } @else {
+                <button nz-button type="button" nzType="default" nzDanger (click)="deleteConstFromNode(item.key)">Delete</button>
+              }
             </nz-space-compact>
             
             <input

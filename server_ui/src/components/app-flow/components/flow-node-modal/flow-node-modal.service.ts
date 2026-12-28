@@ -1,4 +1,4 @@
-import { inject, Injectable, signal } from "@angular/core";
+import { inject, Injectable, Signal, signal } from "@angular/core";
 import { FormControl, FormGroup, NonNullableFormBuilder, Validators } from "@angular/forms";
 import { NzModalService } from "ng-zorro-antd/modal";
 import { Observable, take } from "rxjs";
@@ -13,7 +13,7 @@ export class FlowNodeModalService {
     private readonly fb = inject(NonNullableFormBuilder);
 
     openEditModal(node: any, nodeAdditionalData: {
-        commands: { webCommands: any }, scenarioConstants: { label: string, value: string }[]
+        editNodeHandler?: any, usedConstsInNodes?: Signal<{ [key: string]: FlowNode[] }>, commands: { webCommands: any }, scenarioConstants: { label: string, value: string }[]
     }, requiredData?: any): Observable<any | undefined> {
         const dynamicControls: Record<string, FormControl | FormGroup> = {};
 
