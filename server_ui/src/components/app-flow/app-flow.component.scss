@@ -272,6 +272,20 @@ f-flow,
     }
 }
 
+::ng-deep {
+    .f-group,
+        [fGroup] {
+        pointer-events: none !important;
+
+        .container-header,
+        .port,
+        [fConnector],
+        .f-node:not(.f-group):not([fGroup]) {
+            pointer-events: auto !important;
+        }
+    }
+}
+
 ::ng-deep .f-connection-for-create .f-connection-path,
 ::ng-deep .f-connection-drag-handle-active {
     stroke: #3b82f6;

@@ -76,16 +76,34 @@ class WebCommands(AbstractClassCommands):
     @command("change_combobox_value", "Выбрать в выпадающем списке")
     @require_params("selector", "value")
     async def change_combobox_value(self, page: Page, context: BrowserContext, params: dict):
-        await page.locator(params["selector"]).evaluate(
+        selector = params["selector"]
+        target_value = str(params["value"])
+
+        if any(ch in selector for ch in "#.[>/:="):
+            loc = page.locator(selector).first
+        else:
+            loc = page.get_by_label(selector, exact=True).first
+        await loc.evaluate(
             """(element, val) => {
+                let optionToSelect = Array.from(element.options).find(opt => opt.value === val);
+                if (!optionToSelect) {
+                    optionToSelect = Array.from(element.options).find(
+                        opt => opt.text.trim() === val || opt.label.trim() === val
+                    );
+                }
+
+                const finalValue = optionToSelect ? optionToSelect.value : val;
+
                 const nativeSelectValueSetter = Object.getOwnPropertyDescriptor(
                     window.HTMLSelectElement.prototype,
                     'value'
                 ).set;
-                nativeSelectValueSetter.call(element, val);
+                nativeSelectValueSetter.call(element, finalValue);
+
                 element.dispatchEvent(new Event('change', { bubbles: true }));
+                element.dispatchEvent(new Event('input', { bubbles: true }));
             }""",
-            params["value"]
+            target_value
         )
         
     @command("auth", "Авторизоваться в системе")

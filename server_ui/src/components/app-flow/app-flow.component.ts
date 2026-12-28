@@ -333,16 +333,45 @@ export class AppFlowComponent implements OnInit, OnDestroy, ControlValueAccessor
         }
     }
 
-    public onNodePointerDown(event: any, node: any): void {
+    public onNodePointerDown(event: PointerEvent, node: any): void {
+        if (event.button !== 0 || !node.parent_id) {
+            return;
+        }
+
         const target = event.target as HTMLElement;
         if (target.closest('[fConnector], .port') || target.closest('.edit-node-handler')) {
             return;
         }
-        if (node.parent_id) {
-            this.nodes.update((list) =>
-                list.map((n) => (n.id === node.id ? { ...n, parent_id: undefined } : n))
-            );
-        }
+
+        const originalParentId = node.parent_id;
+        const startX = event.clientX;
+        const startY = event.clientY;
+        let hasMoved = false;
+
+        this.nodes.update((list) =>
+            list.map((n) => (n.id === node.id ? { ...n, parent_id: undefined } : n))
+        );
+
+        const onPointerMove = (moveEvent: PointerEvent) => {
+            const dx = Math.abs(moveEvent.clientX - startX);
+            const dy = Math.abs(moveEvent.clientY - startY);
+            if (dx > 3 || dy > 3) {
+                hasMoved = true;
+            }
+        };
+
+        const onPointerUp = () => {
+            window.removeEventListener('pointermove', onPointerMove);
+            window.removeEventListener('pointerup', onPointerUp);
+            if (!hasMoved) {
+                this.nodes.update((list) =>
+                    list.map((n) => (n.id === node.id ? { ...n, parent_id: originalParentId } : n))
+                );
+            }
+        };
+
+        window.addEventListener('pointermove', onPointerMove);
+        window.addEventListener('pointerup', onPointerUp);
     }
 
     public onDragEnded(): void {
