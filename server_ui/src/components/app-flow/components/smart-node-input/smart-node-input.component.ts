@@ -13,10 +13,11 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTooltipModule } from 'ng-zorro-antd/tooltip';
 import { NzSpaceModule } from 'ng-zorro-antd/space';
+import { NzSwitchModule } from 'ng-zorro-antd/switch';
 
 
 export type FieldValue =
-  | { type: 'literal'; value: string }
+  | { type: 'literal'; value: string | boolean }
   | { type: 'constant'; key: string };
 
 export interface ConstantOption {
@@ -35,6 +36,7 @@ export interface ConstantOption {
         NzIconModule,
         NzTooltipModule,
         NzSpaceModule,
+        NzSwitchModule,
     ],
     providers: [
         {
@@ -53,10 +55,10 @@ export interface ConstantOption {
 })
 export class SmartNodeInputComponent implements ControlValueAccessor, Validator {
 
-    public inputType = input<'text' | 'number' | 'textarea' | 'select'>('text');
+    public inputType = input<'text' | 'number' | 'textarea' | 'select' | 'boolean'>('text');
     public constants = input<ConstantOption[]>([]);
     public required = input<boolean>(false);
-    public placeholder = input<string>('Введите значение...');
+    public placeholder = input<string | undefined>('Введите значение...');
     public state = signal<FieldValue>({ type: 'literal', value: '' });
     public isDisabled = signal<boolean>(false);
 
@@ -76,13 +78,16 @@ export class SmartNodeInputComponent implements ControlValueAccessor, Validator 
         const current = this.state();
 
         if (this.required()) {
-            const isEmpty =
-            current.type === 'literal'
-                ? !current.value || current.value.trim() === ''
-                : !current.key;
+            let isEmpty = false;
+
+            if (this.inputType() !== 'boolean' && current.type === 'literal') {
+                isEmpty = !current.value || (current.value as string).trim() === '';
+            } else if (current.type === 'constant') {
+                isEmpty = !current.key;
+            }
 
             if (isEmpty) {
-            return { required: true };
+                return { required: true };
             }
         }
 
@@ -100,7 +105,7 @@ export class SmartNodeInputComponent implements ControlValueAccessor, Validator 
         this.onValidatorChange = fn;
     }
 
-    public updateLiteral(value: string): void {
+    public updateLiteral(value: string | boolean): void {
         this.state.set({ type: 'literal', value });
         this.emitChange();
     }
@@ -130,7 +135,7 @@ export class SmartNodeInputComponent implements ControlValueAccessor, Validator 
         if (val) {
             this.state.set(val);
         } else {
-            this.state.set({ type: 'literal', value: '' });
+            this.state.set({ type: 'literal', value: this.inputType() === 'boolean' ? false : '' });
         }
     }
 

@@ -30,18 +30,18 @@ class WebCommands(AbstractClassCommands):
             raise ValueError(f"Selector '{params["selector"]}' not found on page.")
         
     @command("click_element_with_text", "Кликнуть по элементу с текстом")
-    @require_params("text")
+    @require_params("text", "exact")
     async def click_element_with_text(self, page: Page, context: BrowserContext, params: dict):
         try:
-            await page.locator(f':text("{params["text"]}")').first.click(delay=int(params.get("delay", 1)) * 1000)
+            await page.get_by_text(params["text"], exact=params["exact"]).locator("visible=true").first.click(delay=int(params.get("delay", 1)) * 1000)
         except Exception:
             raise ValueError(f"Element with text '{params["text"]}' not found on page.")
 
     @command("click_element_with_title", "Кликнуть по элементу с подписью")
-    @require_params("text")
+    @require_params("text", "exact")
     async def click_element_with_title(self, page: Page, context: BrowserContext, params: dict):
         try:
-            await page.get_by_title(params["text"]).click(delay=int(params.get("delay", 1)) * 1000)
+            await page.get_by_title(params["text"], exact=params["exact"]).locator("visible=true").first.click(delay=int(params.get("delay", 1)) * 1000)
         except Exception:
             raise ValueError(f"Element with title '{params["text"]}' not found on page.")
 

@@ -231,7 +231,7 @@ class ScenarioWorkerManager:
             )
 
     def _resolve_node_data(self, node_data: dict[str, Any], base_args: dict[str, Any]) -> dict[str, Any]:
-        resolved_data = {}
+        resolved_data: dict[str, Any] = {}
         for key, value in node_data.items():
             if key == 'function':
                 resolved_data[key] = value

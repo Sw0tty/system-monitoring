@@ -17,7 +17,7 @@ import { ConstNodeInputComponent } from '../const-node-input/const-node-input.co
 export type CommandFieldSchema = {
     key: string;
     label: string;
-    type: 'text' | 'number' | 'select' | 'textarea';
+    type: 'text' | 'number' | 'select' | 'textarea' | 'boolean';
     placeholder?: string;
     options?: { label: string; value: any }[];
     defaultValue?: any;
@@ -92,17 +92,17 @@ export class FlowNodeModalComponent {
             { key: 'expected_value', label: 'Искомая строка', type: 'text', placeholder: 'Строка' }
         ],
         exists: [
-            { key: 'selector', label: 'CSS селектор', type: 'text', placeholder: '#items-container' }
+            { key: 'selector', label: 'CSS селектор', type: 'text', placeholder: 'CSS селектор' }
         ],
         visible: [
-            { key: 'selector', label: 'CSS селектор', type: 'text', placeholder: '#items-container' }
+            { key: 'selector', label: 'CSS селектор', type: 'text', placeholder: 'CSS селектор' }
         ],
         contains_class: [
-            { key: 'selector', label: 'CSS селектор', type: 'text', placeholder: '#items-container' },
+            { key: 'selector', label: 'CSS селектор', type: 'text', placeholder: 'CSS селектор' },
             { key: 'class_name', label: '', type: 'text', placeholder: 'Наименование класса' },
         ],
         element_with_id: [
-            { key: 'selector', label: 'CSS селектор', type: 'text', placeholder: '#items-container' },
+            { key: 'selector', label: 'CSS селектор', type: 'text', placeholder: 'CSS селектор' },
             { key: 'id_name', label: '', type: 'text', placeholder: 'Наименование id' },
         ],
         element_with_text: [
@@ -125,22 +125,24 @@ export class FlowNodeModalComponent {
             { key: 'value', label: '', type: 'text', placeholder: 'Строка' },
         ],
         click_element: [
-            { key: 'selector', label: '', type: 'text', placeholder: '#element' },
+            { key: 'selector', label: '', type: 'text', placeholder: 'CSS селектор' },
             { key: 'delay', label: '', type: 'number', placeholder: 'Задержка перед нажатием' },
         ],
         click_element_with_text: [
-            { key: 'text', label: '', type: 'text', placeholder: 'Текст' },
+            { key: 'text', label: '', type: 'text', placeholder: 'Текст в элементе' },
             { key: 'delay', label: '', type: 'number', placeholder: 'Задержка перед нажатием' },
+            { key: 'exact', label: 'Точное совпадение:', type: 'boolean' },
         ],
         click_element_with_title: [
-            { key: 'text', label: '', type: 'text', placeholder: 'Текст' },
+            { key: 'text', label: '', type: 'text', placeholder: 'Текст подписи' },
             { key: 'delay', label: '', type: 'number', placeholder: 'Задержка перед нажатием' },
+            { key: 'exact', label: 'Точное совпадение:', type: 'boolean' },
         ],
         wait: [
             { key: 'delay', label: '', type: 'number', defaultValue: 0, placeholder: 'Задержка' },
         ],
         wait_for_element: [
-            { key: 'selector', label: '', type: 'text', placeholder: '#element' },
+            { key: 'selector', label: '', type: 'text', placeholder: 'CSS селектор' },
             { key: 'timeout', label: '', type: 'number', defaultValue: 5, placeholder: 'Задержка в секундах' },
         ],
         wait_for_network: [
@@ -150,18 +152,47 @@ export class FlowNodeModalComponent {
             { key: 'timeout', label: '', type: 'number', defaultValue: 30, placeholder: 'Задержка в секундах' },
         ],
         fill_input_with_file: [
-            { key: 'selector', label: '', type: 'text', placeholder: '#element' },
+            { key: 'selector', label: '', type: 'text', placeholder: 'CSS селектор' },
             { key: 'path', label: '', type: 'text', placeholder: 'Путь' },
         ],
         change_combobox_value: [
-            { key: 'selector', label: '', type: 'text', placeholder: '#items-container' },
-            { key: 'value', label: '', type: 'text', placeholder: 'Системное значение' },
+            { key: 'selector', label: '', type: 'text', placeholder: 'CSS селектор или связанный label' },
+            { key: 'value', label: '', type: 'text', placeholder: 'Значение' },
         ],
         // TODO
         // goto_url: [
         //     { key: 'url', label: '', type: 'text', placeholder: 'https://example.com' },
         // ],
     };
+
+    constructor() {
+        this.syncDataControlsWithSchema();
+    }
+
+    private getDefaultControlValue(isBooleanType: boolean) {
+        return { type: 'literal', value: isBooleanType ? false : null };
+    }
+
+    private syncDataControlsWithSchema() {
+        console.log(this.form);
+        const dataGroup = this.dataGroup;
+        const funcName = dataGroup?.get('function')?.value;
+
+        if (!dataGroup || !funcName) {
+            return;
+        }
+
+        const schemaFields = this.getNodeFields(funcName);
+
+        for (const field of schemaFields) {
+            if (field.key === 'function') continue;
+
+            if (!dataGroup.contains(field.key)) {
+                const validators = field.type === 'boolean' ? [] : [Validators.required];
+                dataGroup.addControl(field.key, this.fb.control(this.getDefaultControlValue(field.type === 'boolean'), validators));
+            }
+        }
+    }
 
     public getNodeType() {
         return this.form.controls['type'].value;
@@ -194,7 +225,11 @@ export class FlowNodeModalComponent {
 
         for (const field of fields) {
             if (field.key === 'function') continue;
-            controls[field.key] = this.fb.control(null, [Validators.required]);
+            if (field.type === 'boolean') {
+                controls[field.key] = this.fb.control(this.getDefaultControlValue(true));
+            } else {
+                controls[field.key] = this.fb.control(this.getDefaultControlValue(false), [Validators.required]);
+            }
         }
 
         return this.fb.group(controls);
