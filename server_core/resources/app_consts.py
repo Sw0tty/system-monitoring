@@ -5,6 +5,11 @@ from dotenv import load_dotenv
 from resources.app_functions import app_dir_path
 
 
+MONTHS_RU = [
+    "январь", "февраль", "март", "апрель", "май", "июнь",
+    "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"
+]
+
 IS_PROD = getattr(sys, "frozen", False) or os.getenv("ENV") == "prod"
 APP_DIR = app_dir_path()
 

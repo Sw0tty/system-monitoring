@@ -11,6 +11,7 @@ import { SmartNodeInputComponent } from '../smart-node-input/smart-node-input.co
 import { NzDropdownModule } from 'ng-zorro-antd/dropdown';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { FlowNode } from '../../../../types/flow.type';
+import { ConstNodeInputComponent } from '../const-node-input/const-node-input.component';
 
 
 export type CommandFieldSchema = {
@@ -53,6 +54,7 @@ export type ModalData = {
         NzSpaceModule,
         NzButtonComponent,
         SmartNodeInputComponent,
+        ConstNodeInputComponent,
         NzDropdownModule,
         NzIconModule,
 	],
@@ -119,7 +121,7 @@ export class FlowNodeModalComponent {
 
     public readonly webCommandsFieldsMap: Record<string, CommandFieldSchema[]> = {
         fill_input: [
-            { key: 'selector', label: '', type: 'text', placeholder: '#email' },
+            { key: 'selector', label: '', type: 'text', placeholder: 'CSS селектор или связанный label' },
             { key: 'value', label: '', type: 'text', placeholder: 'Строка' },
         ],
         click_element: [
@@ -127,6 +129,10 @@ export class FlowNodeModalComponent {
             { key: 'delay', label: '', type: 'number', placeholder: 'Задержка перед нажатием' },
         ],
         click_element_with_text: [
+            { key: 'text', label: '', type: 'text', placeholder: 'Текст' },
+            { key: 'delay', label: '', type: 'number', placeholder: 'Задержка перед нажатием' },
+        ],
+        click_element_with_title: [
             { key: 'text', label: '', type: 'text', placeholder: 'Текст' },
             { key: 'delay', label: '', type: 'number', placeholder: 'Задержка перед нажатием' },
         ],
@@ -212,11 +218,12 @@ export class FlowNodeModalComponent {
 
     public addConstToNode(): void {
         const dataFormGroup = this.form.controls['data'] as FormGroup;
-        const constFormGroup = this.fb.group({
-            'label': this.fb.control(null, Validators.required),
-            'value': this.fb.control(null, Validators.required),
-        });
-        dataFormGroup.addControl(`const-${Date.now()}`, constFormGroup);
+        const constControl = this.fb.control({
+            label: '',
+            type: 'literal',
+            value: '',
+        })
+        dataFormGroup.addControl(`const-${Date.now()}`, constControl);
     }
 
     public deleteConstFromNode(constId: string): void {

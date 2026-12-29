@@ -3,7 +3,7 @@ from pathlib import Path
 from playwright.async_api import Page, BrowserContext, Browser
 
 from resources.app_consts import APP_DATA_DIR_PATH
-from resources.app_functions import get_now_datetime
+from resources.app_functions import get_now_datetime, is_selector
 from commands.abstract_class_commands import AbstractClassCommands, command, require_params
 
 
@@ -33,9 +33,17 @@ class WebCommands(AbstractClassCommands):
     @require_params("text")
     async def click_element_with_text(self, page: Page, context: BrowserContext, params: dict):
         try:
-            await page.locator(f':text("{params["text"]}")').click(delay=int(params.get("delay", 1)) * 1000)
+            await page.locator(f':text("{params["text"]}")').first.click(delay=int(params.get("delay", 1)) * 1000)
         except Exception:
             raise ValueError(f"Element with text '{params["text"]}' not found on page.")
+
+    @command("click_element_with_title", "Кликнуть по элементу с подписью")
+    @require_params("text")
+    async def click_element_with_title(self, page: Page, context: BrowserContext, params: dict):
+        try:
+            await page.get_by_title(params["text"]).click(delay=int(params.get("delay", 1)) * 1000)
+        except Exception:
+            raise ValueError(f"Element with title '{params["text"]}' not found on page.")
 
     @command("wait", "Пауза (сек)")
     async def wait(self, page: Page, context: BrowserContext, params: dict) -> None:
@@ -66,7 +74,12 @@ class WebCommands(AbstractClassCommands):
     @command("fill_input", "Ввести информацию (input, textarea, contenteditable)")
     @require_params("selector", "value")
     async def fill_input(self, page: Page, context: BrowserContext, params: dict):
-        await page.locator(params["selector"]).fill(params["value"])
+        selector = params["selector"]
+        if is_selector(selector):
+            loc = page.locator(selector).first
+        else:
+            loc = page.get_by_label(selector, exact=True).first
+        await loc.fill(params["value"])
 
     @command("fill_input_with_file", "Прикрепить файл")
     @require_params("selector", "path")
@@ -79,7 +92,7 @@ class WebCommands(AbstractClassCommands):
         selector = params["selector"]
         target_value = str(params["value"])
 
-        if any(ch in selector for ch in "#.[>/:="):
+        if is_selector(selector):
             loc = page.locator(selector).first
         else:
             loc = page.get_by_label(selector, exact=True).first

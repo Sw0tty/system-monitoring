@@ -1,0 +1,66 @@
+<nz-space-compact [style.width.%]="100">
+  <input
+    nz-input
+    [ngModel]="state().label"
+    (ngModelChange)="updateLabel($event)"
+    nzVariant="borderless"
+    [title]="state().label ?? ''"
+    placeholder="Имя константы"
+  />
+  @if (getUsedInNodes()) {
+    <button type="button" nz-button nz-dropdown [nzDropdownMenu]="menu">
+      Используется
+      <nz-icon nzType="down" />
+    </button>
+    <nz-dropdown-menu #menu="nzDropdownMenu">
+      <ul nz-menu>
+        @for (node of getUsedInNodes(); track node.id) {
+          <li nz-menu-item (click)="onEdit.emit(node)">
+            {{ node.name }}
+          </li>
+        }
+      </ul>
+    </nz-dropdown-menu>
+  } @else {
+    <button nz-button type="button" nzType="default" nzDanger (click)="onDelete.emit()">Delete</button>
+  }
+  
+</nz-space-compact>
+<nz-space-compact nzBlock>
+  @if (state(); as current) {
+    @if (current.type === 'literal') {
+      <input
+        nz-input
+        [ngModel]="current.value"
+        (ngModelChange)="updateValue($event)"
+        (blur)="onTouched()"
+        [disabled]="isDisabled()"
+        [placeholder]="placeholder()"
+      />
+    } @else {
+      <nz-select
+        [ngModel]="current.value"
+        [nzOptions]="constTypeValues"
+        (ngModelChange)="updateValue($event)"
+        (nzBlur)="onTouched()"
+        [nzDisabled]="isDisabled()"
+        nzShowSearch
+        nzPlaceHolder="Выберите константу"
+        style="width: 100%"
+      >
+      </nz-select>
+    }
+  }
+
+  <button
+    type="button"
+    nz-button
+    nzType="default"
+    [disabled]="isDisabled()"
+    (click)="toggleMode()"
+    nz-tooltip
+    [nzTooltipTitle]="state().type === 'literal' ? 'Выбрать константу' : 'Ввести вручную'"
+  >
+    <span nz-icon [nzType]="state().type === 'literal' ? 'edit' : 'database'"></span>
+  </button>
+</nz-space-compact>

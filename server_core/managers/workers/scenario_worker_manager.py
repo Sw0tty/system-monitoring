@@ -7,7 +7,8 @@ from typing import Any, TYPE_CHECKING
 from collections.abc import Callable, Coroutine
 from playwright.async_api import Page, Locator, Browser, ViewportSize, BrowserContext
 
-from resources.app_consts import APP_DATA_DIR_PATH
+from resources.app_functions import get_now_datetime
+from resources.app_consts import APP_DATA_DIR_PATH, MONTHS_RU
 from models.scenario_flow_models import ScenarioFlowModel, FlowNodeModel, FlowEdgeModel
 
 
@@ -34,6 +35,22 @@ class ScenarioWorkerManager:
     @staticmethod
     def _cookies_path(scenario_id, system_uuid):
         return f"{APP_DATA_DIR_PATH}/{system_uuid}/cookies/{scenario_id}.json"
+
+    @staticmethod
+    def _get_error_message(key, message):
+        return f"[{get_now_datetime(with_timezone=False)}] [{key}] {message}"
+
+    @staticmethod
+    def _resolve_const_values(const_value_code: str) -> Any:
+        now = datetime.now()
+        const_values = {
+            'TODAY_DAY': f"{now.day:02d}",
+            'NOW_MONTH_NUMBER': f"{now.month:02d}",
+            'NOW_MONTH_WORD': MONTHS_RU[now.month - 1],
+            'NOW_YEAR_FULL': str(now.year),
+            'NOW_YEAR_SHORT': str(now.year)[-2:],
+        }
+        return const_values.get(const_value_code)
     
     def check_active_scenario(self, system_id: UUID, scenario_id: UUID):
         key = self._get_scenario_key(system_id, scenario_id)
@@ -44,11 +61,11 @@ class ScenarioWorkerManager:
     def _on_task_done(self, key: tuple[str, str], t: asyncio.Task, done_callback: Callable[[], Coroutine[Any, Any, None]]):
         self._active_scenarios.pop(key, None)
         if t.cancelled():
-            print(f"[{key}] Задача отменена.")
+            print(self._get_error_message(key, "Задача отменена."))
         elif exc := t.exception():
-            print(f"[{key}] Задача упала с ошибкой: {exc!r}")
+            print(self._get_error_message(key, f"Задача упала с ошибкой: {exc!r}"))
         else:
-            print(f"[{key}] Задача завершилась штатно.")
+            print(self._get_error_message(key, "Задача завершилась штатно."))
         asyncio.create_task(done_callback())
 
     async def start_scenario(self, system: SystemDBModel, scenario: ScenarioDBModel, done_callback: Callable[[], Coroutine[Any, Any, None]]):
@@ -111,7 +128,7 @@ class ScenarioWorkerManager:
                 except asyncio.CancelledError:
                     raise
                 except Exception as e:
-                    print(f"[{key}] Ошибка: {e}. Пересоздаем вкладку...")
+                    print(self._get_error_message(key, f"Ошибка: {e}. Пересоздаем вкладку..."))
                     if page and not page.is_closed():
                         await page.close()
                     page = None
@@ -120,12 +137,12 @@ class ScenarioWorkerManager:
                 # await asyncio.sleep(10) # Пауза между шагами
 
         except asyncio.CancelledError:
-            print(f"[{key}] Сценарий остановлен.")
+            print(self._get_error_message(key, "Сценарий остановлен."))
         finally:
             try:
                 await self._save_cookies(context, scenario.id, base_args["system_uuid"])
             except Exception as e:
-                print(f"[{key}] Не удалось сохранить куки при выходе: {e}")
+                print(self._get_error_message(key, f"Не удалось сохранить куки при выходе: {e}"))
             await context.close()
             self._active_scenarios.pop(key, None)
 
@@ -164,7 +181,10 @@ class ScenarioWorkerManager:
         nodes_with_consts = [node for node in flow.nodes if node.type == "constants"]
         for node in nodes_with_consts:
             for key, value in node.data.items():
-                base_args[key] = value['value']
+                if (value['type'] == 'literal'):
+                    base_args[key] = value['value']
+                else:
+                    base_args[key] = self._resolve_const_values(value['value'])
 
         start_node = next((n for n in flow.nodes if n.type == "start"), None)
 

@@ -17,13 +17,14 @@ export class FlowNodeModalService {
     }, requiredData?: any): Observable<any | undefined> {
         const dynamicControls: Record<string, FormControl | FormGroup> = {};
 
-        for (const [key, value] of Object.entries<{ label: string, value: string }>(node.data ?? {})) {
+        for (const [key, value] of Object.entries<{ label: string, type: 'literal' | 'constant', value: string }>(node.data ?? {})) {
             if (node.type === 'constants') {
-                const constFormGroup = this.fb.group({
-                    'label': this.fb.control(value.label, Validators.required),
-                    'value': this.fb.control(value.value, Validators.required),
-                });
-                dynamicControls[key] = constFormGroup;
+                const constControl = this.fb.control({
+                    label: value.label,
+                    type: value.type,
+                    value: value.value,
+                })
+                dynamicControls[key] = constControl;
             } else if (key !== 'function') {
                 dynamicControls[key] = this.fb.control(value, [Validators.required]);
             }
