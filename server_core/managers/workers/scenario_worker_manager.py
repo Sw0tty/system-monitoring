@@ -110,13 +110,14 @@ class ScenarioWorkerManager:
 
         try:
             while True:
-                if page is None or page.is_closed() or iteration >= max_reloads:
-                    if page and not page.is_closed():
-                        await page.close()
-                    page = await context.new_page()
-                    await page.goto(base_args["system_url"])
-                    iteration = 0
                 try:
+                    if page is None or page.is_closed() or iteration >= max_reloads:
+                        if page and not page.is_closed():
+                            await page.close()
+                        page = await context.new_page()
+                        await page.goto(base_args["system_url"])
+                        iteration = 0
+                        
                     if iteration > 0:
                         await page.reload(wait_until="domcontentloaded")
 
@@ -134,8 +135,6 @@ class ScenarioWorkerManager:
                     page = None
                     iteration = 0
                     await asyncio.sleep(10)
-                # await asyncio.sleep(10) # Пауза между шагами
-
         except asyncio.CancelledError:
             print(self._get_error_message(key, "Сценарий остановлен."))
         finally:
