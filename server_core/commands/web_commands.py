@@ -79,9 +79,12 @@ class WebCommands(AbstractClassCommands):
         target_loc = None
 
         if is_selector(selector):
-            loc = page.locator(selector).locator("visible=true").first
-            editable = loc.locator('[contenteditable="true"]')
-            target_loc = editable.first if await editable.count() > 0 else loc
+            base_loc = page.locator(selector)
+            visible_loc = base_loc.locator("visible=true")
+            loc = visible_loc.first if await visible_loc.count() > 0 else base_loc.first
+            if await loc.count() > 0:
+                editable = loc.locator('[contenteditable="true"]')
+                target_loc = editable.first if await editable.count() > 0 else loc
 
         if not target_loc or await target_loc.count() == 0:
             loc = page.get_by_label(selector, exact=True).locator("visible=true")
@@ -104,7 +107,8 @@ class WebCommands(AbstractClassCommands):
 
         if not target_loc or await target_loc.count() == 0:
             raise ValueError(f"Поле для заполнения '{selector}' не найдено на странице")
-        
+
+        await page.wait_for_timeout(100)
         await target_loc.press_sequentially(value, delay=30)
         if params["press_enter"]:
             await page.wait_for_timeout(2000)
