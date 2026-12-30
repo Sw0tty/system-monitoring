@@ -72,14 +72,43 @@ class WebCommands(AbstractClassCommands):
         await page.reload()
 
     @command("fill_input", "Ввести информацию (input, textarea, contenteditable)")
-    @require_params("selector", "value")
+    @require_params("selector", "value", "press_enter")
     async def fill_input(self, page: Page, context: BrowserContext, params: dict):
         selector = params["selector"]
+        value = params["value"]
+        target_loc = None
+
         if is_selector(selector):
-            loc = page.locator(selector).first
-        else:
-            loc = page.get_by_label(selector, exact=True).first
-        await loc.fill(params["value"])
+            loc = page.locator(selector).locator("visible=true").first
+            editable = loc.locator('[contenteditable="true"]')
+            target_loc = editable.first if await editable.count() > 0 else loc
+
+        if not target_loc or await target_loc.count() == 0:
+            loc = page.get_by_label(selector, exact=True).locator("visible=true")
+            if await loc.count() > 0:
+                target_loc = loc.first
+
+        if not target_loc or await target_loc.count() == 0:
+            label = page.locator("label", has_text=selector).locator("visible=true").first
+            if await label.count() > 0:
+                target_id = await label.get_attribute("for")
+                if target_id:
+                    target = page.locator(f'[id="{target_id}"]')
+                    editable = target.locator('[contenteditable="true"]')
+                    target_loc = editable.first if await editable.count() > 0 else target
+
+        if not target_loc or await target_loc.count() == 0:
+            data_label_editable = page.locator(f'[data-label="{selector}"] [contenteditable="true"]').locator("visible=true").first
+            if await data_label_editable.count() > 0:
+                target_loc = data_label_editable
+
+        if not target_loc or await target_loc.count() == 0:
+            raise ValueError(f"Поле для заполнения '{selector}' не найдено на странице")
+        
+        await target_loc.press_sequentially(value, delay=30)
+        if params["press_enter"]:
+            await page.wait_for_timeout(2000)
+            await target_loc.press("Enter")
 
     @command("fill_input_with_file", "Прикрепить файл")
     @require_params("selector", "path")

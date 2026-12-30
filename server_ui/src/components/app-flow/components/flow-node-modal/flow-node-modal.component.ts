@@ -123,6 +123,7 @@ export class FlowNodeModalComponent {
         fill_input: [
             { key: 'selector', label: '', type: 'text', placeholder: 'CSS селектор или связанный label' },
             { key: 'value', label: '', type: 'text', placeholder: 'Строка' },
+            { key: 'press_enter', label: 'Подтвердить ввод:', type: 'boolean' },
         ],
         click_element: [
             { key: 'selector', label: '', type: 'text', placeholder: 'CSS селектор' },

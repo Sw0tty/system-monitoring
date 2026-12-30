@@ -56,6 +56,7 @@ export interface ConstantOption {
 export class SmartNodeInputComponent implements ControlValueAccessor, Validator {
 
     public inputType = input<'text' | 'number' | 'textarea' | 'select' | 'boolean'>('text');
+    public label = input<string>();
     public constants = input<ConstantOption[]>([]);
     public required = input<boolean>(false);
     public placeholder = input<string | undefined>('Введите значение...');

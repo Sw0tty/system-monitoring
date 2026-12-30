@@ -2,9 +2,12 @@
   @if (state(); as current) {
     @if (current.type === 'literal') {
       @if (inputType() === 'boolean') {
-        <nz-switch [ngModel]="current.value" (ngModelChange)="updateLiteral($event)" [nzCheckedChildren]="checkedTemplate" [nzUnCheckedChildren]="unCheckedTemplate" />
-        <ng-template #checkedTemplate><nz-icon nzType="check" /></ng-template>
-        <ng-template #unCheckedTemplate><nz-icon nzType="close" /></ng-template>
+        <div class="switch-type-element">
+          <span>{{label()}}</span>
+          <nz-switch [ngModel]="current.value" (ngModelChange)="updateLiteral($event)" [nzCheckedChildren]="checkedTemplate" [nzUnCheckedChildren]="unCheckedTemplate" />
+          <ng-template #checkedTemplate><nz-icon nzType="check" /></ng-template>
+          <ng-template #unCheckedTemplate><nz-icon nzType="close" /></ng-template>
+        </div>
       } @else {
         <input
           nz-input

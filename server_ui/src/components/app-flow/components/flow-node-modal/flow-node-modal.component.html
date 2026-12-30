@@ -23,13 +23,14 @@
   </nz-form-item> -->
 
   @if (isNodeHaveDataKeys() && getNodeType() !== 'constants') {
-    <nz-form-item>
+    <nz-form-item class="node-inputs-container">
       <nz-form-control formGroupName="data">
         @for (field of getNodeFields(form.get('data.function')?.value); track field.key) {
           <smart-node-input
             [formControlName]="field.key"
             [constants]="scenarioConstants ?? []"
             [required]="true"
+            [label]="field.label"
             [inputType]="field.type"
             [placeholder]="field?.placeholder"
           >

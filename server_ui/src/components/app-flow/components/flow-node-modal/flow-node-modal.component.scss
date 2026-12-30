@@ -12,11 +12,12 @@
     }
 }
 
-::ng-deep .node-consts-container {
+::ng-deep .node-consts-container,
+::ng-deep .node-inputs-container {
     .ant-form-item-control-input-content {
         display: flex;
         flex-direction: column;
-        row-gap: 15px;
+        row-gap: 8px;
     }
 }
 
