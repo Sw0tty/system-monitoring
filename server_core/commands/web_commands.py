@@ -108,8 +108,7 @@ class WebCommands(AbstractClassCommands):
         if not target_loc or await target_loc.count() == 0:
             raise ValueError(f"Поле для заполнения '{selector}' не найдено на странице")
 
-        await page.wait_for_timeout(100)
-        await target_loc.press_sequentially(value, delay=30)
+        await target_loc.fill(value)
         if params["press_enter"]:
             await page.wait_for_timeout(2000)
             await target_loc.press("Enter")
